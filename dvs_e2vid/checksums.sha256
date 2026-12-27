@@ -1,0 +1,5 @@
+4cfeb2c850bf48fc9fa907e969cb8a04e3c51314da2d65bdb81145ac96574128  models/E2VID_lightweight.pth.tar
+dc6fa7e7805449991f7448ce2a592c2a62d49727983d9cb28446f9a0f76b4de8  data/h5/master.h5
+8bfbd0e2a1582ca63d47fe9b69cfee13fc3ba7b712e21649d8cdabd8a36ce620  data/h5/slave.h5
+0ed62b30d4275b2a6d76eae1a0e37531e0d7abcab59cf1f9e1d85a5797a4607d  data/raw/master.raw
+039190ffdd3ba990c1ce985a3bd42c799a5dedbc4fb5eee55be0cae2e90c8afe  data/raw/slave.raw

@@ -5,29 +5,57 @@
 ## 硬件
 - NVIDIA Jetson Nano (B01, 4GB)
 - CSI 单镜头相机 (IMX219)
-- USB 双目相机 (PayCam C4008，side-by-side 输出)
-- 棋盘格：10×7 方格（内角点 9×6），方格边长 25 mm
+- USB 双目相机（PayCam C4008，side-by-side 输出）
+- 双目 DVS：2 × Prophesee GenX320（EVT21），单目 320 × 320
+- 双目 CIS（新采集）：UVC stereo，2560 × 720 MJPEG @ 25 fps，左右目各 1280 × 720
+- 早期 CIS 标定棋盘格：10×7 方格（内角点 9×6），方格边长 25 mm
+- 当前 DVS 标定素材：5×4 内角棋盘格
 
 ## 目录结构
-```
-fyp/
+```text
+calibration_jetson/
 ├── README.md
 ├── .gitignore
 ├── docs/
 │   ├── project-overview.md
-│   └── logs/                      # 工作日志（一日期一文件）
+│   └── logs/                       # 工作日志（一日期一文件）
 ├── calibration/
-│   ├── mono/                      # CSI 单目相机标定
-│   └── stereo/                    # USB 双目相机标定
-├── stereo_depth/                  # 双目相机 深度图
-│       
-└── assets/
-    └── chessboard9x6.pdf
+│   ├── mono/                       # CSI 单目相机标定
+│   └── stereo/                     # USB 双目相机标定
+├── stereo_depth/                   # 双目相机深度图
+├── assets/
+│   └── chessboard9x6.pdf
+└── dvs_e2vid/                      # DVS 原始数据、H5、E2VID 权重与重建
+    ├── README.md
+    ├── checksums.sha256
+    ├── data/{raw,h5}/               # Git LFS
+    ├── models/                      # Git LFS
+    ├── notebooks/{experimental,production}/
+    └── previews/
 ```
 
 ## 标定结果速览
-- 单目（CSI IMX219，1920×1080）：RMS 1.06 px，fx≈2722。详见 `calibration/mono/results/`。
-- 双目（PayCam C4008，每目 1280×960）：基线 5.34 cm，左右 RMS 0.55 / 0.50 px，双目 RMS 0.69 px。详见 `calibration/stereo/results/`。
+- 单目（CSI IMX219，1920×1080）：RMS 1.06 px，fx≈2722。详见 `calibration/mono/`。
+- USB 双目（PayCam C4008，每目 1280×960）：基线 5.34 cm，左右 RMS 0.55 / 0.50 px，双目 RMS 0.69 px。详见 `calibration/stereo/` 与 `docs/logs/`。
+- DVS：E2VID 已能从纯事件流重建出明显的黑白棋盘格；试验中 `findChessboardCornersSB` 对 master/slave 的 5×4 内角全量检出率为 **91.4% / 85.6%**，两路同帧稳定可用约 1502 帧。详见 [`dvs_e2vid/README.md`](dvs_e2vid/README.md)。
+
+## DVS 标定路线（DSEC 参考）
+
+> 参考DSEC 标定流程：\
+> 使用棋盘格和 Kalibr；\
+> RGB 直接检测棋盘格角点；\
+> 纯事件流先用 E2VID 从事件重建出“图像”；\
+> 在 RGB 每帧曝光中点对应的时刻重建 DVS 图像；\
+> 把 RGB 图像和重建图像一起送入 Kalibr，估计内参、畸变和相机间外参。
+
+本仓库已归档这套流程中的 DVS 前端资料：双目 RAW、可直接给 `e2calib` 使用的 H5、官方 E2VID lightweight 权重、带完整输出的试验 Notebook，以及可一键批量重建的正式 Notebook。大文件由 **Git LFS** 管理，克隆后执行 `git lfs pull`。
+
+当前正式 Notebook 按固定 25 Hz 重建 DVS；RGB 每帧曝光中点与事件时间戳的对应，以及四路内参/畸变/相机间外参的最终联合优化尚未在本仓库完成，不能把“棋盘格高检出率”等同于“最终标定精度已验证”。
+
+![E2VID master contact sheet](dvs_e2vid/previews/master_e2vid_contact.jpg)
+
+![E2VID checkerboard detection](dvs_e2vid/previews/e2vid_detection_demo.jpg)
 
 ## 复现
-见各 `calibration/*/results/README.md` 与对应日志。
+- 早期 CIS / USB stereo：见各 `calibration/` 代码与 `docs/logs/`。
+- DVS 重建：见 [`dvs_e2vid/README.md`](dvs_e2vid/README.md) 和 `dvs_e2vid/notebooks/production/E2VID_DVS_正式处理.ipynb`。
