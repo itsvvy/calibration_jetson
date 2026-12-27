@@ -37,7 +37,7 @@ calibration_jetson/
 ## 标定结果速览
 - 单目（CSI IMX219，1920×1080）：RMS 1.06 px，fx≈2722。详见 `calibration/mono/`。
 - USB 双目（PayCam C4008，每目 1280×960）：基线 5.34 cm，左右 RMS 0.55 / 0.50 px，双目 RMS 0.69 px。详见 `calibration/stereo/` 与 `docs/logs/`。
-- DVS：E2VID 已能从纯事件流重建出明显的黑白棋盘格；试验中 `findChessboardCornersSB` 对 master/slave 的 5×4 内角全量检出率为 **91.4% / 85.6%**，两路同帧稳定可用约 1502 帧。详见 [`dvs_e2vid/README.md`](dvs_e2vid/README.md)。
+- DVS/CIS 四路前端：已按 CIS 时间戳重采样两路 E2VID，并完成两侧 CIS 解码与四路 5×4 内角检测。1878 个公共窗口时刻中，四路同帧且角点顺序稳定的候选为 **532 组**，按倾角/尺度/位置多样性选出的推荐集为 **80 组**。详见 [`dvs_e2vid/README.md`](dvs_e2vid/README.md)。
 
 ## DVS 标定路线（DSEC 参考）
 
@@ -48,9 +48,9 @@ calibration_jetson/
 > 在 RGB 每帧曝光中点对应的时刻重建 DVS 图像；\
 > 把 RGB 图像和重建图像一起送入 Kalibr，估计内参、畸变和相机间外参。
 
-本仓库已归档这套流程中的 DVS 前端资料：双目 RAW、可直接给 `e2calib` 使用的 H5、官方 E2VID lightweight 权重、带完整输出的试验 Notebook，以及可一键批量重建的正式 Notebook。大文件由 **Git LFS** 管理，克隆后执行 `git lfs pull`。
+本仓库已归档这套流程中的 DVS 前端资料：双目 RAW、可直接给 `e2calib` 使用的 H5、官方 E2VID lightweight 权重、带完整输出的试验 Notebook，以及面向未来同类型录制的一体化正式 Notebook。大文件由 **Git LFS** 管理，克隆后执行 `git lfs pull`。
 
-当前正式 Notebook 按固定 25 Hz 重建 DVS；RGB 每帧曝光中点与事件时间戳的对应，以及四路内参/畸变/相机间外参的最终联合优化尚未在本仓库完成，不能把“棋盘格高检出率”等同于“最终标定精度已验证”。
+正式 Notebook 现在会读取原始录制中的 manifest、CIS 时间和时钟锚点，先在两路 CIS 的参考时刻重建 DVS，再解码左右目、检查四路边距/顺序稳定性并按姿态多样性选组。当前仍以录制宿主时间戳作为 CIS 参考时刻（非厂家曝光中点字段）；四路内参、畸变、相机间外参的最终联合优化和精度验证尚未在本仓库完成。
 
 ![E2VID master contact sheet](dvs_e2vid/previews/master_e2vid_contact.jpg)
 

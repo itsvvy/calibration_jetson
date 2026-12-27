@@ -40,7 +40,7 @@
 
 - `dvs_e2vid/data/raw/`、`dvs_e2vid/data/h5/`、`dvs_e2vid/models/`：大文件（Git LFS）
 - `dvs_e2vid/notebooks/experimental/E2VID_DVS_棋盘格重建_实验记录.ipynb`：带完整诊断和输出的实际试验记录
-- `dvs_e2vid/notebooks/production/E2VID_DVS_正式处理.ipynb`：5 格正式流程（参数、准备、重建、预览、保存）
+- `dvs_e2vid/notebooks/production/E2VID_DVS_正式处理.ipynb`：首轮 5 格固定频率流程（后续已升级为 CIS 同步端到端版）
 - `dvs_e2vid/previews/`：联系表与角点叠加示例
 - `dvs_e2vid/README.md`：参数、数据格式、复现与限制说明
 
@@ -49,3 +49,5 @@
 - 把 RGB 每帧曝光中点换算到 DVS 时间基准，并用该时间列表驱动 E2VID 重建。
 - 四路内参、畸变和相机间外参联合优化及精度评估。
 - 无硬件同步条件下，时间偏差对联合标定的敏感性分析。
+
+> 续篇见 `2026-12-27-cis-resampled-four-way-selection.md`：已用录制同步元数据完成 CIS→DVS 时间映射、两路重采样、四路检测和 80 组角度多样性筛选。本文件保留首轮固定 25 Hz 试验背景。
