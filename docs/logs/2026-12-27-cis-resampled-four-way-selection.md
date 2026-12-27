@@ -73,3 +73,5 @@ Google Drive `E2VID_Output/CIS_resampled_2026-12-27_13-25-36/`：
 - 将 80 组四路图/角点送入 OpenCV 多相机或 Kalibr（先完成 Rosbag/目标 YAML 封装）。
 - 比较固定内参/联合重估内参策略，检查各相机重投影误差、stereo/跨模态相对位姿一致性。
 - 把选定标定结果回投影验证四路图像，并评估时间偏差/同步理想假设的影响。
+
+> 后续：已完成独立 Kalibr Notebook、Rosbag/目标 YAML 封装和首轮四路联合尝试，见 `2026-12-27-kalibr-joint-calibration-attempt.md`。

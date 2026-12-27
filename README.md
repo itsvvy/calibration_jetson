@@ -50,7 +50,9 @@ calibration_jetson/
 
 本仓库已归档这套流程中的 DVS 前端资料：双目 RAW、可直接给 `e2calib` 使用的 H5、官方 E2VID lightweight 权重、带完整输出的试验 Notebook，以及面向未来同类型录制的一体化正式 Notebook。大文件由 **Git LFS** 管理，克隆后执行 `git lfs pull`。
 
-正式 Notebook 现在会读取原始录制中的 manifest、CIS 时间和时钟锚点，先在两路 CIS 的参考时刻重建 DVS，再解码左右目、检查四路边距/顺序稳定性并按姿态多样性选组。当前仍以录制宿主时间戳作为 CIS 参考时刻（非厂家曝光中点字段）；四路内参、畸变、相机间外参的最终联合优化和精度验证尚未在本仓库完成。
+正式重建 Notebook 会读取原始录制中的 manifest、CIS 时间和时钟锚点，先在两路 CIS 的参考时刻重建 DVS，再解码左右目、检查四路边距/顺序稳定性并按姿态多样性选组。当前仍以录制宿主时间戳作为 CIS 参考时刻（非厂家曝光中点字段）。
+
+独立标定 Notebook 已把 80 组封装成四路同步 Rosbag，并完成首轮 Kalibr `pinhole-radtan` 联合运行。流程已跑通，但 CIS 重投影约 0.7–0.8 px，E2VID 两路约 2.8–3.4 px，且两路 DVS 畸变不一致；因此这些参数目前只能作为初步结果，需继续做视角覆盖与角点稳健性验证。
 
 ![E2VID master contact sheet](dvs_e2vid/previews/master_e2vid_contact.jpg)
 
@@ -59,3 +61,4 @@ calibration_jetson/
 ## 复现
 - 早期 CIS / USB stereo：见各 `calibration/` 代码与 `docs/logs/`。
 - DVS 重建：见 [`dvs_e2vid/README.md`](dvs_e2vid/README.md) 和 `dvs_e2vid/notebooks/production/E2VID_DVS_正式处理.ipynb`。
+- 四路联合标定：见 `dvs_e2vid/notebooks/calibration/Kalibr_四路联合标定.ipynb` 与 `docs/logs/2026-12-27-kalibr-joint-calibration-attempt.md`。

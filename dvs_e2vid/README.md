@@ -24,7 +24,7 @@
 | 解码 CIS side-by-side、拆左右目、四路 SB 检测 | 已完成 |
 | 四路同帧、角点顺序稳定、边距质量筛选 | 532 组合格候选 |
 | 面外倾角/滚转/尺度/位置多样性选组 | 已选 80 组，可调目标组数 |
-| 四路内参、畸变、相机间外参最终优化与精度验证 | 尚未在本目录完成 |
+| 四路内参、畸变、相机间外参联合优化 | 已用 80 组完成首轮 Kalibr `pinhole-radtan` 联合运行；结果仍偏初步，DVS 参数尚不能视为最终值 |
 
 > OpenCV/Kalibr 是后续参数估计器的选择；E2VID 和本目录解决的是四路观测生成、时间对应和质量筛选。
 
@@ -79,6 +79,8 @@ dvs_e2vid/
 │   │   ├── E2VID_DVS_棋盘格重建_实验记录.ipynb
 │   │   └── archive/
 │   │       └── E2VID_DVS_棋盘格重建_首轮固定25Hz记录.ipynb
+│   ├── calibration/
+│   │   └── Kalibr_四路联合标定.ipynb
 │   └── production/
 │       └── E2VID_DVS_正式处理.ipynb
 └── previews/
@@ -86,7 +88,7 @@ dvs_e2vid/
     └── e2vid_detection_demo.jpg
 ```
 
-## 两个 Notebook
+## Notebooks
 
 ### 1. 实验记录
 
@@ -103,7 +105,7 @@ dvs_e2vid/
 
 原始首轮文件原样保存在 `notebooks/experimental/archive/`。
 
-### 2. 正式处理 Notebook
+### 2. 正式重建 Notebook
 
 `notebooks/production/E2VID_DVS_正式处理.ipynb`
 
@@ -147,6 +149,20 @@ dvs_e2vid/
 - `run_info.json`、`master/slave_e2vid.log`、重建时间戳文件
 
 整套流程在本次 Colab T4 上 E2VID 约 6–7 分钟，CIS 1280×720 双目的 `EXHAUSTIVE` 检测约 12 分钟，属于预期耗时。
+
+### 3. 独立标定 Notebook
+
+`notebooks/calibration/Kalibr_四路联合标定.ipynb`
+
+标定与重建分离，只读取重建阶段导出的四路成组 PNG 和 `selected_groups.csv`；
+
+- 默认从 `E2VID_Output/.../four_way_selection/` 自动找最新 `selected*four_way_groups.zip`，也可把产物放到 `Kalibr_Input/`
+- 为 5×4、40 mm 棋盘写 `target.yaml`
+- 把同一组四张图以同一个归一化宿主时间戳写成 ROS1 bag，共四个 `sensor_msgs/Image` topic
+- 通过 udocker/proot 运行官方 `stereolabs/kalibr:latest`
+- 将 bag、camchain、results、report、summary 保存到 `My Drive/Kalibr_Results/<run>/`
+
+本次 80 组直接使用原始 E2VID 图和 CIS 解码图，没有在标定前重绘合成棋盘。
 
 ## 本轮实际结果
 
@@ -194,6 +210,28 @@ dvs_e2vid/
 `My Drive/E2VID_Output/CIS_resampled_2026-12-27_13-25-36/`
 
 及其 `four_way_selection/` 子目录（80 组完整四路 PNG、532 组候选清单、角点 NPZ、预览）。
+
+### 第三轮：首轮 Kalibr 四路联合尝试
+
+输入：80 组四路 PNG；Rosbag 458.8 MB，四个 topic 各 80 条消息；棋盘 5×4 内角、边长 0.04 m；四路均为 `pinhole-radtan`。Kalibr 在约 1 分钟内完成并写出 camchain、results、PDF 报告。
+
+| 相机 | fx | fy | cx | cy | 相对链上一相机平移 (m) | 重投影 σx/σy (px) |
+|---|---:|---:|---:|---:|---:|---:|
+| CIS left | 855.998 | 856.275 | 624.610 | 343.008 | — | 0.671 / 0.783 |
+| CIS right | 850.910 | 851.070 | 602.128 | 367.268 | 0.14365 | 0.808 / 0.822 |
+| DVS master | 327.281 | 328.331 | 173.420 | 161.123 | 0.13335 | 2.830 / 3.181 |
+| DVS slave | 351.473 | 349.912 | 196.267 | 104.484 | 0.15456 | 3.084 / 3.418 |
+
+畸变（Kalibr radtan）：
+
+- CIS left `[0.11639, -0.20936, -0.00198, 0.00016]`
+- CIS right `[0.11174, -0.21802, -0.00439, -0.00710]`
+- DVS master `[-0.30997, 2.20308, 0.02261, 0.00424]`
+- DVS slave `[0.14175, -0.22664, -0.01488, 0.01602]`
+
+**结论：Kalibr 能直接处理这版 E2VID 图，封装与联合优化流程跑通；但初轮参数不可直接当作最终结果。** CIS 两路重投影较小且畸变接近；两路同型号 DVS 的 `k1/k2` 明显不一致，重投影约 3 px。可能来自 E2VID 纹理导致的 Kalibr 角点偏差、DVS 视角/边缘区域覆盖不足或理想同步近似。下一步应扩充大倾角/边缘覆盖组、对比 SB 角点与 Kalibr 检测角点，并做剔除/稳健性分析。
+
+实际产物位于 `My Drive/Kalibr_Results/20261227_153212/`。
 
 ## 注意事项
 

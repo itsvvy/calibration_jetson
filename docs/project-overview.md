@@ -24,5 +24,6 @@ Edge-Based Dual Stereo Sensing System: Fusion of CIS and DVS Cameras for Real-Ti
 ## 当前阶段
 - 已完成：早期 CSI 单目标定、USB 双目标定（内参 / 畸变 / 基线）、USB 立体校正与离线视差深度验证。
 - 已完成：DVS 原始数据与 H5 归档、E2VID 兼容性适配、固定 25 Hz 基线、按 CIS 时间戳重采样、四路逐帧检测、顺序/边距过滤和角度多样性选组。
-- 进行中：使用已导出的四路成组图与角点估计四路内参、畸变和相机间外参，并用重投影误差验证。
+- 已完成首轮尝试：独立 Kalibr Notebook 将 80 组封装成四路同步 Rosbag（四个 topic 各 80 帧），并完成 `pinhole-radtan` 四路联合优化。CIS 重投影约 0.7–0.8 px；E2VID 两路约 2.8–3.4 px，且两路 DVS 的畸变参数不一致，所以当前结果仅属于流程验证。
+- 进行中：扩充/优化 DVS 的视角与大倾角覆盖，比较 Kalibr 检测角点与 OpenCV SB 角点，做异常组剔除、固定 CIS 内参和重复性分析，评估最终内外参可信度。
 - 约束：两路 DVS 之间是硬件主从同步，DVS/CIS/IMU 整体为混合软硬件时间对齐；`frames.csv` 是宿主记录时间，并非厂家曝光中点字段。当前按同步理想、固定曝光/读出延迟可忽略处理，该假设对最终外参的影响仍需评估。
