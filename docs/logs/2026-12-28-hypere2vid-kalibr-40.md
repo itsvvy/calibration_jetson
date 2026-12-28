@@ -5,7 +5,7 @@
 - 从原 E2VID 80 组中先生成全部 HyperE2VID：raw 单应角点检出 master 67/80、slave 66/80，双路共同 59/80；CLAHE(2.0, 8×8) 为 73/80、78/80、共同 72/80。
 - 没有把全部检出帧塞进标定。取 raw/CLAHE 双路均检出的 56 个交集，按四张 DVS 图中的最差棋盘单应残差从小到大选 **40 个相同 CIS 帧**。最差单应残差范围约 0.39–0.73 px，平均倾角覆盖约 9°–47°。
 - 三组使用完全相同的 CIS 左/右目、时间戳、40 个视角、5×4/40 mm 棋盘、`pinhole-radtan` 与 `cis_left -> cis_right -> dvs_master -> dvs_slave` 顺序。
-- `hyper_raw`：HyperE2VID 官方 raw 输出（仅 `[0,1]` 截断）；`hyper_clahe`：raw + CLAHE；`e2vid_on_clahe`：换回 Drive `Kalibr_Input_u1` 中已有的 E2VID 图，作为同视角基线。
+- `hyper_raw`：HyperE2VID 官方 raw 输出（仅 `[0,1]` 截断）；`hyper_clahe`：raw + CLAHE；`e2vid_on_clahe`：换回 Drive `inputs/Kalibr_Input_u1` 中已有的 E2VID 图，作为同视角基线。
 - HyperE2VID 每个目标独立用紧邻的 13 个真实 CIS 采样窗口预热；这是小样本重建对照，不等同于从头连续递推。
 
 ## Kalibr 结果（每路 40 条消息）
@@ -42,4 +42,4 @@
 3. **CLAHE 的物理一致性更好。** CLAHE 两路的 `k1` 都为正、`k2` 都为负，方向终于一致，且检测覆盖更高；代价是 master 重投影比 raw 差约 0.2 px。它更适合继续做重建/筛选，但不能据此宣称畸变已可信。
 4. 相对外参和基线互相一致；真正没解决的是 DVS 角点精度与高阶畸变可辨识性。下一步应追加边缘/大倾角覆盖、比较更多重建模型，并以留出视角重投影和重复录制一致性验收，而不只看训练内残差。
 
-Drive 归档：`MyDrive/Kalibr_Results_HyperE2VID/20261228_091338/`，含三组 camchain、results、PDF 和 `comparison_summary.json`。
+Drive 归档：`MyDrive/DVS_CIS_Calibration/calibration_results/HyperE2VID_40_20261228_091338/`，含三组 camchain、results、PDF 和 `comparison_summary.json`。

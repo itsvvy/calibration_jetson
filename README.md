@@ -2,6 +2,8 @@
 
 融合 CIS（CMOS Image Sensor）与 DVS（Dynamic Vision Sensor）的双目边缘感知系统，用于实时障碍检测与跟踪。目标是在 NVIDIA Jetson Nano 等边缘设备上端到端运行，不依赖云端。
 
+> **先看阶段总览**：[`docs/CURRENT_STAGE.md`](docs/CURRENT_STAGE.md)。Drive 中所有标定资料统一收在 `MyDrive/DVS_CIS_Calibration/`。
+
 ## 硬件
 - NVIDIA Jetson Nano (B01, 4GB)
 - CSI 单镜头相机 (IMX219)

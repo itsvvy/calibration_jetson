@@ -39,4 +39,4 @@ master 再次出现很大的高阶 `k2=2.7`；slave 却接近零畸变，两路�
 - 单图棋盘越工整不代表标定信息越充分；低单应残差同时偏向正面姿态，减少了大倾角与纵深覆盖，反而让高阶畸变和基线的子集敏感性更明显。
 - 当前最稳的结论仍是：HyperE2VID raw/CLAHE 在较有角度的 40 组上比重投影约 4.2/4.4 px 的 E2VID 更好；但 DVS 整体仍在 3.3–4.2 px，离生产可用有距离。
 
-Drive 归档：`MyDrive/Kalibr_Results_E2VID_quality40/20261228_094515/`。
+Drive 归档：`MyDrive/DVS_CIS_Calibration/calibration_results/E2VID_quality40_20261228_094515/`。

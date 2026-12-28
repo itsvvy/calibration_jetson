@@ -2,6 +2,8 @@
 
 本目录归档 ASTRI 双目 DVS（2 × Prophesee GenX320 / EVT21）的原始录制、H5、官方 E2VID 权重、实验/正式 Notebook，以及从 CIS 时间戳重采样到四路棋盘格筛选的完整前端流程。2026-12-28 起另保留一个独立的 HyperE2VID 小样本重建试验 Notebook，不替换 E2VID 正式链路。
 
+> 当前唯一入口与完整 Drive 目录见 [`docs/CURRENT_STAGE.md`](../docs/CURRENT_STAGE.md)。
+
 ## 标定总体流程（DSEC 参考）
 
 > 参考DSEC 标定流程：\
@@ -141,7 +143,7 @@ dvs_e2vid/
 1. Google Drive 新建 `E2VID_Input/`。
 2. 上传一份新的原始录制 zip（结构类似 `2026-12-27_13-25-36.zip`）、`master.h5`、`slave.h5`、`E2VID_lightweight.pth.tar`；H5 也可放在 zip 中。RAW 在原始 zip 内即可，不必单独解压。
 3. 在 Colab 打开正式 Notebook，选择 T4 GPU，从上到下运行。
-4. 结果在 `My Drive/E2VID_Output/<运行时间戳>/`：
+4. 结果在 `MyDrive/DVS_CIS_Calibration/reconstruction/E2VID_Output/<运行时间戳>/`：
 
 - `selected_four_way_groups.zip`：推荐组 × 4 路 PNG（`rgb_left.png`, `rgb_right.png`, `dvs_master.png`, `dvs_slave.png`）
 - `selected_groups.csv`：推荐组的时间戳/姿态特征
@@ -159,11 +161,11 @@ dvs_e2vid/
 
 标定与重建分离，只读取重建阶段导出的四路成组 PNG 和 `selected_groups.csv`；
 
-- 默认从 `E2VID_Output/.../four_way_selection/` 自动找最新 `selected*four_way_groups.zip`，也可把产物放到 `Kalibr_Input/`
+- 默认从 `reconstruction/E2VID_Output/.../four_way_selection/` 自动找最新 `selected*four_way_groups.zip`，也可把产物放到 `inputs/Kalibr_Input_u1/`
 - 为 5×4、40 mm 棋盘写 `target.yaml`
 - 把同一组四张图以同一个归一化宿主时间戳写成 ROS1 bag，共四个 `sensor_msgs/Image` topic
 - 通过 udocker/proot 运行官方 `stereolabs/kalibr:latest`
-- 将 bag、camchain、results、report、summary 保存到 `My Drive/Kalibr_Results/<run>/`
+- 将 bag、camchain、results、report、summary 保存到 `calibration_results/<run>/`
 
 本次 80 组直接使用原始 E2VID 图和 CIS 解码图，没有在标定前重绘合成棋盘。
 
@@ -171,12 +173,12 @@ dvs_e2vid/
 
 `notebooks/experimental/HyperE2VID_DVS重建试验.ipynb`
 
-- 沿用 `MyDrive/E2VID_Input/` 的原录制 zip、两路 H5；不需要新增上传 RAW 或 E2VID 权重
+- 沿用 `MyDrive/DVS_CIS_Calibration/inputs/E2VID_Input/` 的原录制 zip、两路 H5；不需要新增上传 RAW 或 E2VID 权重
 - 从官方 EVREAL 仓库固定 commit `398f03551b7f5d150ae10aa89e4e731557fce240` 下载 HyperE2VID `model.pth` 与最小推理代码；权重 SHA-256 固定校验
 - 用与 E2VID 正式流程相同的 `manifest + clock_anchors` 映射，默认从已有 80 组均匀抽 24 帧
 - 每个目标独立重置网络，先喂入紧邻的 13 个真实 CIS 采样窗口，再输出目标帧
 - 输入为相邻 CIS 参考时刻之间的 5-bin 原始事件体素；按官方配置不做事件张量标准化、不做 auto-HDR；保存的 `raw_png` 只把网络输出截断到 `[0,1]`
-- 在同一批图上比较 HyperE2VID raw、1%–99% 线性拉伸、CLAHE(2.0, 8×8)，并自动配旧 E2VID 成组 zip 的同帧图；倒数第二格预览，最后一格保存 `HyperE2VID_Output/HyperE2VID_test_<时间>/`
+- 在同一批图上比较 HyperE2VID raw、1%–99% 线性拉伸、CLAHE(2.0, 8×8)，并自动配旧 E2VID 成组 zip 的同帧图；倒数第二格预览，最后一格保存 `reconstruction/HyperE2VID_Output/HyperE2VID_test_<时间>/`
 
 ## 本轮实际结果
 
@@ -221,7 +223,7 @@ dvs_e2vid/
 
 第二轮实际产物保存在 Google Drive：
 
-`My Drive/E2VID_Output/CIS_resampled_2026-12-27_13-25-36/`
+`MyDrive/DVS_CIS_Calibration/reconstruction/E2VID_Output/CIS_resampled_2026-12-27_13-25-36/`
 
 及其 `four_way_selection/` 子目录（80 组完整四路 PNG、532 组候选清单、角点 NPZ、预览）。
 
@@ -245,7 +247,7 @@ dvs_e2vid/
 
 **结论：Kalibr 能直接处理这版 E2VID 图，封装与联合优化流程跑通；但初轮参数不可直接当作最终结果。** CIS 两路重投影较小且畸变接近；两路同型号 DVS 的 `k1/k2` 明显不一致，重投影约 3 px。可能来自 E2VID 纹理导致的 Kalibr 角点偏差、DVS 视角/边缘区域覆盖不足或理想同步近似。下一步应扩充大倾角/边缘覆盖组、对比 SB 角点与 Kalibr 检测角点，并做剔除/稳健性分析。
 
-实际产物位于 `My Drive/Kalibr_Results/20261227_153212/`。
+实际产物位于 `MyDrive/DVS_CIS_Calibration/calibration_results/E2VID_u2_80_20261227_153212/`。
 
 ### 补充：HyperE2VID 24 帧小样本对照（2026-12-28）
 
