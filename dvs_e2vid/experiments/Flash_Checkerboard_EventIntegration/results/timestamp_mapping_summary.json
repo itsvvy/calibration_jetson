@@ -1,0 +1,70 @@
+{
+  "all_recorded_cis_frames": 136,
+  "common_window_target_frames": 123,
+  "first_target_cis_frame": 14,
+  "last_target_cis_frame": 136,
+  "streams": {
+    "master": {
+      "anchor_count": 7,
+      "clock_slope_host_ns_per_device_ns": 1.0003196324066959,
+      "clock_residual_rms_ms": 1.2642930304845212,
+      "clock_residual_max_ms": 2.022687302246094,
+      "h5_first_us": 0,
+      "h5_last_us": 5419973,
+      "first_target_us": 545367,
+      "last_target_us": 5415534,
+      "warmup_us": [
+        40000,
+        80000,
+        120000,
+        160000,
+        200000,
+        240000,
+        280000,
+        320000,
+        360000,
+        400000,
+        440000,
+        480000,
+        520000
+      ],
+      "events_in_target_intervals": 1936695,
+      "events_per_target_interval_min_median_max": [
+        12075,
+        14326,
+        196247
+      ]
+    },
+    "slave": {
+      "anchor_count": 7,
+      "clock_slope_host_ns_per_device_ns": 1.0005075999981337,
+      "clock_residual_rms_ms": 1.437983738615207,
+      "clock_residual_max_ms": 2.500076214599609,
+      "h5_first_us": 0,
+      "h5_last_us": 5426905,
+      "first_target_us": 545449,
+      "last_target_us": 5414702,
+      "warmup_us": [
+        40000,
+        80000,
+        120000,
+        160000,
+        200000,
+        240000,
+        280000,
+        320000,
+        360000,
+        400000,
+        440000,
+        480000,
+        520000
+      ],
+      "events_in_target_intervals": 2305365,
+      "events_per_target_interval_min_median_max": [
+        13686,
+        17163,
+        233261
+      ]
+    }
+  }
+}

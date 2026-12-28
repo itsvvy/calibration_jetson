@@ -1,0 +1,88 @@
+{
+  "square_size_m_recorded_for_reference_only": 0.03,
+  "common_window_candidates": 123,
+  "cis_both_on_every_on_phase": 28,
+  "event_integrated_master_detected": 122,
+  "event_integrated_slave_detected": 123,
+  "four_way_simultaneous_groups": 25,
+  "selected_cis_frames": [
+    "16",
+    "21",
+    "26",
+    "31",
+    "36",
+    "41",
+    "46",
+    "51",
+    "56",
+    "61",
+    "66",
+    "71",
+    "76",
+    "81",
+    "86",
+    "91",
+    "96",
+    "101",
+    "106",
+    "111",
+    "116",
+    "121",
+    "126",
+    "131",
+    "136"
+  ],
+  "homography_rms_px_range": {
+    "cis_left": [
+      0.1338,
+      0.2064
+    ],
+    "cis_right": [
+      0.1674,
+      0.3439
+    ],
+    "dvs_master": [
+      0.2282,
+      0.5256
+    ],
+    "dvs_slave": [
+      0.2013,
+      0.9745
+    ]
+  },
+  "static_view_stability": {
+    "cis_left": {
+      "corner_deviation_from_median_rms_px": 0.1478280872106552,
+      "corner_deviation_p95_px": 0.27342525124549855,
+      "corner_spatial_std_px": [
+        0.10329999774694443,
+        0.1005999967455864
+      ]
+    },
+    "cis_right": {
+      "corner_deviation_from_median_rms_px": 0.2023771107196808,
+      "corner_deviation_p95_px": 0.34933309555053693,
+      "corner_spatial_std_px": [
+        0.1315000057220459,
+        0.14830000698566437
+      ]
+    },
+    "dvs_master": {
+      "corner_deviation_from_median_rms_px": 0.36688315868377686,
+      "corner_deviation_p95_px": 0.7074854195117949,
+      "corner_spatial_std_px": [
+        0.24009999632835388,
+        0.2599000036716461
+      ]
+    },
+    "dvs_slave": {
+      "corner_deviation_from_median_rms_px": 0.5317878127098083,
+      "corner_deviation_p95_px": 0.9199038028717034,
+      "corner_spatial_std_px": [
+        0.3425000011920929,
+        0.36629998683929443
+      ]
+    }
+  },
+  "note": "All selected CIS frames are the same fixed pose; this is enough to test image packaging and corner consistency, not rank-identifiable calibration."
+}

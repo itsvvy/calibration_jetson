@@ -1,0 +1,15 @@
+{
+  "targets": 123,
+  "streams": {
+    "master": {
+      "events_total_in_intervals": 1936695,
+      "absolute_max_per_frame_median": 150.0,
+      "signed_nonzero_per_frame_median": 4929.0
+    },
+    "slave": {
+      "events_total_in_intervals": 2305365,
+      "absolute_max_per_frame_median": 121.0,
+      "signed_nonzero_per_frame_median": 6816.0
+    }
+  }
+}

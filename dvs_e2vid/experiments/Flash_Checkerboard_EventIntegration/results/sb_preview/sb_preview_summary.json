@@ -1,0 +1,38 @@
+{
+  "pattern_inner_corners": [
+    5,
+    4
+  ],
+  "streams": {
+    "master": {
+      "detected": 25,
+      "total": 25,
+      "all_return_20_corners": true,
+      "featured_group": "group_005_cis_frame_0041",
+      "featured_ok": true,
+      "corner_0_px": [
+        177.0252685546875,
+        184.8090057373047
+      ],
+      "corner_19_px": [
+        96.82396697998047,
+        125.5810775756836
+      ]
+    },
+    "slave": {
+      "detected": 25,
+      "total": 25,
+      "all_return_20_corners": true,
+      "featured_group": "group_005_cis_frame_0041",
+      "featured_ok": true,
+      "corner_0_px": [
+        131.26095581054688,
+        181.90603637695312
+      ],
+      "corner_19_px": [
+        48.410919189453125,
+        120.0734634399414
+      ]
+    }
+  }
+}

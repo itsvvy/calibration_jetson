@@ -1,6 +1,6 @@
 # DVS 事件数据、E2VID 重建与四路筛选
 
-本目录归档 ASTRI 双目 DVS（2 × Prophesee GenX320 / EVT21）的原始录制、H5、官方 E2VID 权重、实验/正式 Notebook，以及从 CIS 时间戳重采样到四路棋盘格筛选的完整前端流程。2026-12-28 起另保留一个独立的 HyperE2VID 小样本重建试验 Notebook，不替换 E2VID 正式链路。
+本目录归档 ASTRI 双目 DVS（2 × Prophesee GenX320 / EVT21）的原始录制、H5、官方 E2VID 权重、实验/正式 Notebook，以及从 CIS 时间戳重采样到四路棋盘格筛选的完整前端流程。2026-12-28 起另保留一个独立的 HyperE2VID 小样本重建试验 Notebook，不替换 E2VID 正式链路；同日还归档了主动闪烁棋盘格小样，它改为确定性事件积分 + OpenCV-SB，不走 E2VID。
 
 > 当前唯一入口与完整 Drive 目录见 [`docs/CURRENT_STAGE.md`](../docs/CURRENT_STAGE.md)。
 
@@ -28,6 +28,7 @@
 | 面外倾角/滚转/尺度/位置多样性选组 | 已选 80 组，可调目标组数 |
 | 四路内参、畸变、相机间外参联合优化 | 已用 80 组完成首轮 Kalibr `pinhole-radtan` 联合运行；结果仍偏初步，DVS 参数尚不能视为最终值 |
 | HyperE2VID 小样本重建试验 | 已跑 80 候选；精选同一批 40 高质量视角完成 Kalibr 三组对照，DVS 重投影有改善但尚未生产可信 |
+| 闪烁棋盘格主动采集小样 | 单固定姿态；事件积分 SB 两路 25/25，E2VID/Hyper 0/25；验证角点前端可行，尚非完整标定 |
 
 > OpenCV/Kalibr 是后续参数估计器的选择；E2VID 和本目录解决的是四路观测生成、时间对应和质量筛选。
 
@@ -35,7 +36,7 @@
 
 - 双目 DVS：Prophesee GenX320（EVT21），单目 320 × 320
 - 双目 CIS：UVC side-by-side，2560 × 720 MJPEG @ 25 fps，左右目各 1280 × 720；原始录制中编码为 H.264 MKV
-- 棋盘格：完整内角 **5 × 4**，方格边长 **40 mm**
+- 棋盘格：完整内角 **5 × 4**；此前移动实体板的方格边长为 **40 mm**；2026-12-28 闪烁显示小样在当时屏幕实测为 **30 mm**，换屏幕/缩放必须重测
 - 示例原始录制：`2026-12-27_13-25-36.zip`
 
 原始录制 zip 中与前端相关的文件：
@@ -277,6 +278,19 @@ HyperE2VID 的棋盘黑白填充和高频边缘更强，很多帧观感更像高
 HyperE2VID 使 master 二维重投影合量下降约 17%–22%，slave 仅下降约 3%–5%；仍有 3.3–4.2 px，远高于 CIS 的 0.6–0.8 px。raw 数值稍好但 master `k2=1.90±0.73`，高阶畸变仍不稳；CLAHE 的两路 `k1` 同为正、`k2` 同为负，方向更一致，但幅度仍不一致。结论是“方向性改善”，可用于继续筛选更好素材，尚不能产出生产级 DVS 参数。详见 [`docs/logs/2026-12-28-hypere2vid-kalibr-40.md`](../docs/logs/2026-12-28-hypere2vid-kalibr-40.md)。
 
 随后又对现有 E2VID u1 的 80 组单独做质量排序，取单应残差最整齐的 40 组重标：DVS master σ=3.058/2.856 px、slave=3.181/3.040 px，二维合量约 4.18/4.40 px，与上一轮同视角 E2VID 基本持平且 slave 略差；master 出现 `k2=2.7`、基线漂到 0.1575 m。纯按单图质量筛会偏向低倾角正面视角、损失标定所需多样性，不能解决重投影。详见 [`docs/logs/2026-12-28-e2vid-quality40-kalibr.md`](../docs/logs/2026-12-28-e2vid-quality40-kalibr.md)。
+
+### 补充三：闪烁棋盘格事件积分 / OpenCV 小样（2026-12-28）
+
+主动闪烁让固定棋盘也能持续产生事件。小样为 4.9 s、136 帧 CIS、两路 320×320 DVS：
+
+- CIS 发光画面偏品红，普通灰度化只能检出左 28、右 3；改用绿色通道后左右各 28，其中公共同步窗口 25 帧完整显示棋盘；
+- 在每个 40 ms 目标区间对两路事件做绝对事件数积分，再 `log1p` 与 1%–99% 分位归一化；OpenCV-SB 对 master/slave 均 **25/25** 检出 20 个内角；
+- 同一批时刻，E2VID 和 HyperE2VID 连续重建均 **0/25**；该主动闪烁模式下，事件积分明显更直接；
+- 官方 Kalibr 内置经典检测器未识别这种稀疏事件积分图，且仅作诊断的“按 SB 角点重绘棋盘”属于循环验证并因单姿态退化；OpenCV 单/双 DVS 数值返回的内参、畸变和 1.285 m 基线也不可信。
+
+结论：**闪烁模式适合事件积分 + OpenCV-SB，但本小样只是一个固定姿态。** 后续需要约 10–20+ 个不同姿态；每段连续闪 3–5 次只用于重复性/异常剔除，不能算多个独立姿态。全部原始数据、视频、讨论截图、代码、Notebook、SB 叠加和退化标定结果见 [`experiments/Flash_Checkerboard_EventIntegration/`](experiments/Flash_Checkerboard_EventIntegration/README.md)，日志见 [`docs/logs/2026-12-28-flash-checkerboard-event-integration-smoke.md`](../docs/logs/2026-12-28-flash-checkerboard-event-integration-smoke.md)。
+
+> 闪烁播放视频 `output_video_60.avi` 的像素没有绝对物理尺度。30 mm 只针对本次测试屏幕；更换显示设备、分辨率、缩放或投影后，必须重新实测方块边长。详见 [`experiments/Flash_Checkerboard_EventIntegration/source/README_闪烁视频与尺寸.md`](experiments/Flash_Checkerboard_EventIntegration/source/README_闪烁视频与尺寸.md)。
 
 ## 注意事项
 
