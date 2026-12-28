@@ -20,7 +20,7 @@ Edge-Based Dual Stereo Sensing System: Fusion of CIS and DVS Cameras for Real-Ti
 - DVS 前端：原始 RAW、H5、官方 E2VID lightweight 权重、实验 Notebook、正式端到端 Notebook 和校验文件统一归档在 [`dvs_e2vid/`](../dvs_e2vid/README.md)，大文件由 Git LFS 管理。
 - 重建方案参考 DSEC/e2calib：纯事件先用 E2VID 转成类灰度图；正式流程再从原始录制的 `manifest.json / cis/frames.csv / sync/clock_anchors.csv` 建立 CIS→DVS 时间映射，在两路 CIS 参考时刻分别重建，并解码左右目。
 - 四路筛选：示例录制 1878 个公共同步时刻中，四路同帧且角点顺序稳定 532 组；按面外倾角、面内滚转、表观尺度、画面位置做最远点采样，选出 80 组四路成组图及角点。
-- 闪烁棋盘格分支：固定姿态小样验证“绝对事件数积分 → OpenCV-SB”两路均 25/25，而 E2VID/HyperE2VID 均 0/25；归档含原始包、60 s 闪烁视频、讨论截图、代码、Notebook、SB 叠加与 OpenCV 退化标定检查。换显示屏幕后必须重新测量方块边长，视频像素不携带绝对物理尺度。
+- 独立闪烁棋盘格路线（顶层 [`flash_checkerboard/`](../flash_checkerboard/README.md)，不归入 `dvs_e2vid/`）：固定姿态小样验证“绝对事件数积分 → OpenCV-SB”两路均 25/25，而 E2VID/HyperE2VID 均 0/25；归档含原始包、60 s 闪烁视频、讨论截图、代码、Notebook、SB 叠加与 OpenCV 退化标定检查。换显示屏幕后必须重新测量方块边长，视频像素不携带绝对物理尺度。
 
 ## 当前阶段
 - 已完成：早期 CSI 单目标定、USB 双目标定（内参 / 畸变 / 基线）、USB 立体校正与离线视差深度验证。

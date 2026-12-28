@@ -27,9 +27,9 @@
   重复闪烁次数不能当作独立姿态数。
 
 完整实验记录见
-[`docs/logs/2026-12-28-flash-checkerboard-event-integration-smoke.md`](../../../docs/logs/2026-12-28-flash-checkerboard-event-integration-smoke.md)，
+[`docs/logs/2026-12-28-flash-checkerboard-event-integration-smoke.md`](../docs/logs/2026-12-28-flash-checkerboard-event-integration-smoke.md)，
 可运行 Notebook 见
-[`Flash棋盘格_事件积分OpenCV连通测试.ipynb`](../../notebooks/experimental/Flash棋盘格_事件积分OpenCV连通测试.ipynb)。
+[`Flash棋盘格_事件积分OpenCV连通测试.ipynb`](notebooks/Flash棋盘格_事件积分OpenCV连通测试.ipynb)。
 
 ## 结果预览
 
@@ -55,7 +55,7 @@ E2VID/HyperE2VID 对照：
 ## 目录
 
 ```text
-Flash_Checkerboard_EventIntegration/
+flash_checkerboard/
 ├── README.md
 ├── source/
 │   ├── README_闪烁视频与尺寸.md

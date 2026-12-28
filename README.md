@@ -11,7 +11,8 @@
 - 双目 DVS：2 × Prophesee GenX320（EVT21），单目 320 × 320
 - 双目 CIS（新采集）：UVC stereo，2560 × 720 MJPEG @ 25 fps，左右目各 1280 × 720
 - 早期 CIS 标定棋盘格：10×7 方格（内角点 9×6），方格边长 25 mm
-- 当前 DVS 标定素材：5×4 内角棋盘格；移动实体板为 40 mm 方块。闪烁显示小样在当时屏幕实测为 30 mm，**换屏幕/缩放后必须重新测量物理边长**
+- 被动移动棋盘素材：5×4 内角、40 mm 方块
+- 主动闪烁显示素材：5×4 内角；小样在当时屏幕实测为 30 mm，**换屏幕/缩放后必须重新测量物理边长**
 
 ## 目录结构
 ```text
@@ -27,15 +28,21 @@ calibration_jetson/
 ├── stereo_depth/                   # 双目相机深度图
 ├── assets/
 │   └── chessboard9x6.pdf
-└── dvs_e2vid/                      # DVS 原始数据、H5、E2VID 权重与重建
+├── dvs_e2vid/                      # 被动移动棋盘：原始数据、H5、E2VID 重建、Kalibr
+│   ├── README.md
+│   ├── checksums.sha256
+│   ├── data/{raw,h5}/               # Git LFS
+│   ├── models/                      # Git LFS
+│   ├── notebooks/{experimental,production}/
+│   ├── previews/
+│   └── experiments/HyperE2VID_calibration/
+└── flash_checkerboard/             # 独立路线：主动闪烁 + 事件积分 + OpenCV
     ├── README.md
-    ├── checksums.sha256
-    ├── data/{raw,h5}/               # Git LFS
-    ├── models/                      # Git LFS
-    ├── notebooks/{experimental,production}/
-    ├── previews/
-    └── experiments/
-        └── Flash_Checkerboard_EventIntegration/  # 闪烁棋盘格小样、播放视频、代码与 SB 结果
+    ├── notebooks/                  # 事件积分 / OpenCV-SB 连通测试
+    ├── code/                       # 事件积分、SB、OpenCV、诊断脚本
+    ├── source/                     # 原始包、闪烁播放视频、尺寸重测说明
+    ├── results/                    # SB 可视化、角点、OpenCV 退化检查
+    └── discussion/                 # 多姿态联合标定方案讨论截图
 ```
 
 ## 标定结果速览
@@ -62,15 +69,17 @@ calibration_jetson/
 
 又把 E2VID u1 自己的质量前 40 组送入同一标定：DVS 合量约 4.18/4.40 px，基本没有改善且畸变/基线更不稳。说明仅按单图棋盘工整度筛选不够，视角多样性比“把 80 组硬凑满”更关键；当前仍以 HyperE2VID 的 3.3–4.2 px 为较好结果，但未达到生产需求。见 [`docs/logs/2026-12-28-e2vid-quality40-kalibr.md`](docs/logs/2026-12-28-e2vid-quality40-kalibr.md)。
 
-### 闪烁棋盘格小样（2026-12-28，事件积分 / OpenCV）
+### 独立路线：闪烁棋盘格（事件积分 / OpenCV）
+
+这条路线与 `dvs_e2vid/` 的“被动移动棋盘 + E2VID + Kalibr”完全分开，统一放在顶层
+[`flash_checkerboard/`](flash_checkerboard/README.md)。
 
 另录了一段 4.9 s 的固定姿态闪烁棋盘格小样，用于验证“绕过 E2VID”的路线。原始事件每 40 ms 区间按像素累计绝对事件数后，OpenCV `findChessboardCornersSB` 对两路 DVS 均为 **25/25** 检出 20 个内角；同一批时刻上 E2VID/HyperE2VID 连续重建均为 0/25。官方 Kalibr 内置经典检测器未能识别该事件积分图；强制用 SB 角点重绘棋盘可以让 Kalibr 数值跑完，但同姿态退化且属于循环验证。OpenCV 单/双 DVS 也因只有一个姿态而得到不合理的内参、畸变和基线。
 
-该小样证明了闪烁模式下“**事件积分 + SB 角点**”前端可行，但**不是完整标定**；下一轮需要约 10–20+ 个几何上不同的姿态，每段重复闪烁 3–5 次只算重复观测，不能充当独立姿态。归档包含原始录制包、闪烁棋盘格播放视频 `output_video_60.avi`、讨论截图、代码、Notebook 和全部 SB 可视化：
-[`dvs_e2vid/experiments/Flash_Checkerboard_EventIntegration/`](dvs_e2vid/experiments/Flash_Checkerboard_EventIntegration/README.md)，
+该小样证明了闪烁模式下“**事件积分 + SB 角点**”前端可行，但**不是完整标定**；下一轮需要约 10–20+ 个几何上不同的姿态，每段重复闪烁 3–5 次只算重复观测，不能充当独立姿态。归档包含原始录制包、闪烁棋盘格播放视频 `output_video_60.avi`、讨论截图、代码、Notebook 和全部 SB 可视化。
 记录见 [`docs/logs/2026-12-28-flash-checkerboard-event-integration-smoke.md`](docs/logs/2026-12-28-flash-checkerboard-event-integration-smoke.md)。
 
-> **屏幕尺寸警告：** `output_video_60.avi` 只是显示图案，没有绝对物理尺寸。30 mm 只适用于这次实测的屏幕与窗口缩放；换显示器、投影、全屏比例或播放器后，必须重新实测方块边长，非等比拉伸时还要分别量行列间距。详见 [`source/README_闪烁视频与尺寸.md`](dvs_e2vid/experiments/Flash_Checkerboard_EventIntegration/source/README_闪烁视频与尺寸.md)。
+> **屏幕尺寸警告：** `output_video_60.avi` 只是显示图案，没有绝对物理尺寸。30 mm 只适用于这次实测的屏幕与窗口缩放；换显示器、投影、全屏比例或播放器后，必须重新实测方块边长，非等比拉伸时还要分别量行列间距。详见 [`flash_checkerboard/source/README_闪烁视频与尺寸.md`](flash_checkerboard/source/README_闪烁视频与尺寸.md)。
 
 ![E2VID master contact sheet](dvs_e2vid/previews/master_e2vid_contact.jpg)
 
@@ -83,4 +92,4 @@ calibration_jetson/
 - HyperE2VID 四路联合标定：见 `dvs_e2vid/notebooks/experimental/HyperE2VID_四路联合标定.ipynb` 与 `docs/logs/2026-12-28-hypere2vid-kalibr-40.md`。
 - E2VID 自身质量前 40 标定：见 `docs/logs/2026-12-28-e2vid-quality40-kalibr.md`。
 - 四路联合标定：见 `dvs_e2vid/notebooks/calibration/Kalibr_四路联合标定.ipynb` 与 `docs/logs/2026-12-27-kalibr-joint-calibration-attempt.md`。
-- 闪烁棋盘格事件积分/OpenCV 小样：见 `dvs_e2vid/notebooks/experimental/Flash棋盘格_事件积分OpenCV连通测试.ipynb` 与 `dvs_e2vid/experiments/Flash_Checkerboard_EventIntegration/`。
+- 闪烁棋盘格事件积分/OpenCV：见 [`flash_checkerboard/notebooks/Flash棋盘格_事件积分OpenCV连通测试.ipynb`](flash_checkerboard/notebooks/Flash棋盘格_事件积分OpenCV连通测试.ipynb) 与 [`flash_checkerboard/README.md`](flash_checkerboard/README.md)。

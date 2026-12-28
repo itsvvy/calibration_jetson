@@ -21,10 +21,10 @@
 | 2 | HyperE2VID 小样本重建试验 | `dvs_e2vid/notebooks/experimental/HyperE2VID_DVS重建试验.ipynb` |
 | 3 | 通用 E2VID 四路 Kalibr | `dvs_e2vid/notebooks/calibration/Kalibr_四路联合标定.ipynb` |
 | 4 | HyperE2VID raw/CLAHE vs E2VID 同视角对照 | `dvs_e2vid/notebooks/experimental/HyperE2VID_四路联合标定.ipynb` |
-| 5 | 闪烁棋盘格事件积分 + OpenCV-SB 单姿态连通测试 | `dvs_e2vid/notebooks/experimental/Flash棋盘格_事件积分OpenCV连通测试.ipynb` |
+| 5 | 闪烁棋盘格事件积分 + OpenCV-SB 单姿态连通测试 | `flash_checkerboard/notebooks/Flash棋盘格_事件积分OpenCV连通测试.ipynb` |
 
 更早的实验记录和固定 25 Hz 试跑只放在 `dvs_e2vid/notebooks/experimental/` 与 `archive/`，不作为日常入口。
-第 5 项是主动闪烁采集的分支试验，不替换前四项的被动移动棋盘 E2VID 流程；其归档、播放视频、讨论截图和复现材料在 `dvs_e2vid/experiments/Flash_Checkerboard_EventIntegration/`。
+第 5 项是**独立顶层路线** `flash_checkerboard/`：主动闪烁采集 + 事件积分 + OpenCV，不依赖 E2VID/Kalibr，也不归在 `dvs_e2vid/` 下；其归档、播放视频、讨论截图和复现材料都在该顶层目录。
 
 ## Google Drive 统一布局
 

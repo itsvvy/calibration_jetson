@@ -11,7 +11,7 @@
 
 ## 小样与时间映射
 
-- 原始包：`dvs_e2vid/experiments/Flash_Checkerboard_EventIntegration/source/2026-12-28_19-05-13.zip`
+- 原始包：`flash_checkerboard/source/2026-12-28_19-05-13.zip`
 - 录制时长：约 4.9 s；CIS 共 136 帧（2560×720 stereo MKV，25 fps）。
 - 公共同步窗口内：123 个目标时刻，即 CIS 第 14–136 帧。
 - DVS：master 1,937,948 事件、slave 2,310,815 事件，320×320；manifest 记录使用默认 bias。
@@ -89,7 +89,7 @@ DVS 表面上的低重投影只是因为它重绘的棋盘把已检出角点又�
 
 ## 仓库归档与当时运行产物
 
-仓库实验目录 `dvs_e2vid/experiments/Flash_Checkerboard_EventIntegration/`：
+独立顶层目录 `flash_checkerboard/`：
 
 - `source/`：原始录制 zip、闪烁棋盘格播放视频及尺寸重测警告；
 - `code/`：CIS 检测、时间映射、事件积分、分组、SB 预览、OpenCV 标定及 Kalibr 诊断脚本；
