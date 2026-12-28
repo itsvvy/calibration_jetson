@@ -54,7 +54,7 @@ calibration_jetson/
 
 独立标定 Notebook 已把 80 组封装成四路同步 Rosbag，并完成首轮 Kalibr `pinhole-radtan` 联合运行。流程已跑通，但 CIS 重投影约 0.7–0.8 px，E2VID 两路约 2.8–3.4 px，且两路 DVS 畸变不一致；因此这些参数目前只能作为初步结果，需继续做视角覆盖与角点稳健性验证。
 
-另有一个独立的 HyperE2VID 小样本试验 Notebook（不替换正式 E2VID 链路）：复用原 H5 与 CIS 时间映射，24 帧对照中官方 raw 的 SB 检出为 40/48，CLAHE 后 46/48，而同帧 E2VID 为 48/48。HyperE2VID 画面黑白填充更明显，但当前权重直接替换并未改善角点检出，详见 [`dvs_e2vid/README.md`](dvs_e2vid/README.md)。
+另有一个独立的 HyperE2VID 试验链路（不替换正式 E2VID）：24 帧快筛中 raw 的 SB 检出不占优；扩大到 80 候选后，精选同一批 40 个高质量视角做四路 Kalibr。HyperE2VID 把 DVS master 重投影合量从 4.25 px 降到 3.32–3.53 px，把 slave 从 4.37 px 降到 4.14–4.24 px，属于明确但有限的改善；DVS 仍远差于 CIS，高阶畸变也未稳定，不能视为生产级。详见 [`docs/logs/2026-12-28-hypere2vid-kalibr-40.md`](docs/logs/2026-12-28-hypere2vid-kalibr-40.md)。
 
 ![E2VID master contact sheet](dvs_e2vid/previews/master_e2vid_contact.jpg)
 
@@ -64,4 +64,5 @@ calibration_jetson/
 - 早期 CIS / USB stereo：见各 `calibration/` 代码与 `docs/logs/`。
 - DVS 重建：见 [`dvs_e2vid/README.md`](dvs_e2vid/README.md) 和 `dvs_e2vid/notebooks/production/E2VID_DVS_正式处理.ipynb`。
 - HyperE2VID 独立试验：见 `dvs_e2vid/notebooks/experimental/HyperE2VID_DVS重建试验.ipynb`。
+- HyperE2VID 四路联合标定：见 `dvs_e2vid/notebooks/experimental/HyperE2VID_四路联合标定.ipynb` 与 `docs/logs/2026-12-28-hypere2vid-kalibr-40.md`。
 - 四路联合标定：见 `dvs_e2vid/notebooks/calibration/Kalibr_四路联合标定.ipynb` 与 `docs/logs/2026-12-27-kalibr-joint-calibration-attempt.md`。

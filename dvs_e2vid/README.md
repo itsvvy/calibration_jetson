@@ -25,7 +25,7 @@
 | 四路同帧、角点顺序稳定、边距质量筛选 | 532 组合格候选 |
 | 面外倾角/滚转/尺度/位置多样性选组 | 已选 80 组，可调目标组数 |
 | 四路内参、畸变、相机间外参联合优化 | 已用 80 组完成首轮 Kalibr `pinhole-radtan` 联合运行；结果仍偏初步，DVS 参数尚不能视为最终值 |
-| HyperE2VID 小样本重建试验 | 已独立跑通 24 个代表帧；原图高对比，但直接 SB 检出暂不如 E2VID |
+| HyperE2VID 小样本重建试验 | 已跑 80 候选；精选同一批 40 高质量视角完成 Kalibr 三组对照，DVS 重投影有改善但尚未生产可信 |
 
 > OpenCV/Kalibr 是后续参数估计器的选择；E2VID 和本目录解决的是四路观测生成、时间对应和质量筛选。
 
@@ -261,6 +261,18 @@ dvs_e2vid/
 HyperE2VID 的棋盘黑白填充和高频边缘更强，很多帧观感更像高对比黑白照片；但官方 raw 输出整体偏暗、背景有较大暗梯度，直接 SB 检出率并不更高。轻量 CLAHE 能救回多数失败帧，master 仍有两帧较差。该结果只说明“这个权重按官方 raw 管线直接替换 E2VID，不会自动提升角点检出”；尚未做完整 80 组重选与 Kalibr 重投影，不能据此判断 HyperE2VID 的标定几何上限。
 
 本地对照预览：[`previews/hypere2vid_vs_e2vid_24frames.jpg`](previews/hypere2vid_vs_e2vid_24frames.jpg)。每列同一 CIS 帧，从上到下依次为 E2VID、HyperE2VID raw、HyperE2VID CLAHE；绿框为 SB 检出，红框为未检出。
+
+### 补充二：HyperE2VID 40 高质量视角 Kalibr 对照（2026-12-28）
+
+80 个候选中，Hyper raw 双路共同检出 59 组、CLAHE 72 组。取两者交集 56 组，再按四张图最差棋盘单应残差只保留 40 个相同 CIS 帧；三组使用完全相同的 CIS 与视角。DVS 重投影每轴标准差：
+
+| 重建（同 40 视角） | master σx/σy (px) | slave σx/σy (px) |
+|---|---:|---:|
+| 现有 E2VID | 2.946 / 3.070 | 2.874 / 3.287 |
+| HyperE2VID raw | **2.107 / 2.567** | 2.439 / 3.470 |
+| HyperE2VID raw + CLAHE | 2.258 / 2.713 | **2.412 / 3.369** |
+
+HyperE2VID 使 master 二维重投影合量下降约 17%–22%，slave 仅下降约 3%–5%；仍有 3.3–4.2 px，远高于 CIS 的 0.6–0.8 px。raw 数值稍好但 master `k2=1.90±0.73`，高阶畸变仍不稳；CLAHE 的两路 `k1` 同为正、`k2` 同为负，方向更一致，但幅度仍不一致。结论是“方向性改善”，可用于继续筛选更好素材，尚不能产出生产级 DVS 参数。详见 [`docs/logs/2026-12-28-hypere2vid-kalibr-40.md`](../docs/logs/2026-12-28-hypere2vid-kalibr-40.md)。
 
 ## 注意事项
 
