@@ -274,6 +274,8 @@ HyperE2VID 的棋盘黑白填充和高频边缘更强，很多帧观感更像高
 
 HyperE2VID 使 master 二维重投影合量下降约 17%–22%，slave 仅下降约 3%–5%；仍有 3.3–4.2 px，远高于 CIS 的 0.6–0.8 px。raw 数值稍好但 master `k2=1.90±0.73`，高阶畸变仍不稳；CLAHE 的两路 `k1` 同为正、`k2` 同为负，方向更一致，但幅度仍不一致。结论是“方向性改善”，可用于继续筛选更好素材，尚不能产出生产级 DVS 参数。详见 [`docs/logs/2026-12-28-hypere2vid-kalibr-40.md`](../docs/logs/2026-12-28-hypere2vid-kalibr-40.md)。
 
+随后又对现有 E2VID u1 的 80 组单独做质量排序，取单应残差最整齐的 40 组重标：DVS master σ=3.058/2.856 px、slave=3.181/3.040 px，二维合量约 4.18/4.40 px，与上一轮同视角 E2VID 基本持平且 slave 略差；master 出现 `k2=2.7`、基线漂到 0.1575 m。纯按单图质量筛会偏向低倾角正面视角、损失标定所需多样性，不能解决重投影。详见 [`docs/logs/2026-12-28-e2vid-quality40-kalibr.md`](../docs/logs/2026-12-28-e2vid-quality40-kalibr.md)。
+
 ## 注意事项
 
 - E2VID 重建依赖旧接口。Colab NumPy 2.x/Python 3.13 下正式版自动把 `astype(np.int)` 改为 `int`，并用 FP32；`--use_fp16` 在当前 PyTorch 会报类型不一致。

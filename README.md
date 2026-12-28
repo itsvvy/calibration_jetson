@@ -56,6 +56,8 @@ calibration_jetson/
 
 另有一个独立的 HyperE2VID 试验链路（不替换正式 E2VID）：24 帧快筛中 raw 的 SB 检出不占优；扩大到 80 候选后，精选同一批 40 个高质量视角做四路 Kalibr。HyperE2VID 把 DVS master 重投影合量从 4.25 px 降到 3.32–3.53 px，把 slave 从 4.37 px 降到 4.14–4.24 px，属于明确但有限的改善；DVS 仍远差于 CIS，高阶畸变也未稳定，不能视为生产级。详见 [`docs/logs/2026-12-28-hypere2vid-kalibr-40.md`](docs/logs/2026-12-28-hypere2vid-kalibr-40.md)。
 
+又把 E2VID u1 自己的质量前 40 组送入同一标定：DVS 合量约 4.18/4.40 px，基本没有改善且畸变/基线更不稳。说明仅按单图棋盘工整度筛选不够，视角多样性比“把 80 组硬凑满”更关键；当前仍以 HyperE2VID 的 3.3–4.2 px 为较好结果，但未达到生产需求。见 [`docs/logs/2026-12-28-e2vid-quality40-kalibr.md`](docs/logs/2026-12-28-e2vid-quality40-kalibr.md)。
+
 ![E2VID master contact sheet](dvs_e2vid/previews/master_e2vid_contact.jpg)
 
 ![E2VID checkerboard detection](dvs_e2vid/previews/e2vid_detection_demo.jpg)
@@ -65,4 +67,5 @@ calibration_jetson/
 - DVS 重建：见 [`dvs_e2vid/README.md`](dvs_e2vid/README.md) 和 `dvs_e2vid/notebooks/production/E2VID_DVS_正式处理.ipynb`。
 - HyperE2VID 独立试验：见 `dvs_e2vid/notebooks/experimental/HyperE2VID_DVS重建试验.ipynb`。
 - HyperE2VID 四路联合标定：见 `dvs_e2vid/notebooks/experimental/HyperE2VID_四路联合标定.ipynb` 与 `docs/logs/2026-12-28-hypere2vid-kalibr-40.md`。
+- E2VID 自身质量前 40 标定：见 `docs/logs/2026-12-28-e2vid-quality40-kalibr.md`。
 - 四路联合标定：见 `dvs_e2vid/notebooks/calibration/Kalibr_四路联合标定.ipynb` 与 `docs/logs/2026-12-27-kalibr-joint-calibration-attempt.md`。
