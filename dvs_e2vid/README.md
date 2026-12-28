@@ -1,6 +1,6 @@
 # DVS 事件数据、E2VID 重建与四路筛选
 
-本目录归档 ASTRI 双目 DVS（2 × Prophesee GenX320 / EVT21）的原始录制、H5、官方 E2VID 权重、实验/正式 Notebook，以及从 CIS 时间戳重采样到四路棋盘格筛选的完整前端流程。
+本目录归档 ASTRI 双目 DVS（2 × Prophesee GenX320 / EVT21）的原始录制、H5、官方 E2VID 权重、实验/正式 Notebook，以及从 CIS 时间戳重采样到四路棋盘格筛选的完整前端流程。2026-12-28 起另保留一个独立的 HyperE2VID 小样本重建试验 Notebook，不替换 E2VID 正式链路。
 
 ## 标定总体流程（DSEC 参考）
 
@@ -25,6 +25,7 @@
 | 四路同帧、角点顺序稳定、边距质量筛选 | 532 组合格候选 |
 | 面外倾角/滚转/尺度/位置多样性选组 | 已选 80 组，可调目标组数 |
 | 四路内参、畸变、相机间外参联合优化 | 已用 80 组完成首轮 Kalibr `pinhole-radtan` 联合运行；结果仍偏初步，DVS 参数尚不能视为最终值 |
+| HyperE2VID 小样本重建试验 | 已独立跑通 24 个代表帧；原图高对比，但直接 SB 检出暂不如 E2VID |
 
 > OpenCV/Kalibr 是后续参数估计器的选择；E2VID 和本目录解决的是四路观测生成、时间对应和质量筛选。
 
@@ -77,6 +78,7 @@ dvs_e2vid/
 ├── notebooks/
 │   ├── experimental/
 │   │   ├── E2VID_DVS_棋盘格重建_实验记录.ipynb
+│   │   ├── HyperE2VID_DVS重建试验.ipynb
 │   │   └── archive/
 │   │       └── E2VID_DVS_棋盘格重建_首轮固定25Hz记录.ipynb
 │   ├── calibration/
@@ -85,7 +87,8 @@ dvs_e2vid/
 │       └── E2VID_DVS_正式处理.ipynb
 └── previews/
     ├── master_e2vid_contact.jpg
-    └── e2vid_detection_demo.jpg
+    ├── e2vid_detection_demo.jpg
+    └── hypere2vid_vs_e2vid_24frames.jpg
 ```
 
 ## Notebooks
@@ -164,6 +167,17 @@ dvs_e2vid/
 
 本次 80 组直接使用原始 E2VID 图和 CIS 解码图，没有在标定前重绘合成棋盘。
 
+### 4. HyperE2VID 小样本重建试验
+
+`notebooks/experimental/HyperE2VID_DVS重建试验.ipynb`
+
+- 沿用 `MyDrive/E2VID_Input/` 的原录制 zip、两路 H5；不需要新增上传 RAW 或 E2VID 权重
+- 从官方 EVREAL 仓库固定 commit `398f03551b7f5d150ae10aa89e4e731557fce240` 下载 HyperE2VID `model.pth` 与最小推理代码；权重 SHA-256 固定校验
+- 用与 E2VID 正式流程相同的 `manifest + clock_anchors` 映射，默认从已有 80 组均匀抽 24 帧
+- 每个目标独立重置网络，先喂入紧邻的 13 个真实 CIS 采样窗口，再输出目标帧
+- 输入为相邻 CIS 参考时刻之间的 5-bin 原始事件体素；按官方配置不做事件张量标准化、不做 auto-HDR；保存的 `raw_png` 只把网络输出截断到 `[0,1]`
+- 在同一批图上比较 HyperE2VID raw、1%–99% 线性拉伸、CLAHE(2.0, 8×8)，并自动配旧 E2VID 成组 zip 的同帧图；倒数第二格预览，最后一格保存 `HyperE2VID_Output/HyperE2VID_test_<时间>/`
+
 ## 本轮实际结果
 
 示例：`2026-12-27_13-25-36`，UZH `e2calib` commit `f35317a47809688ad140a67d50a23654c98612ea`，Colab T4 / Python 3.13 / PyTorch 2.14 / OpenCV 4.14，FP32。
@@ -233,6 +247,21 @@ dvs_e2vid/
 
 实际产物位于 `My Drive/Kalibr_Results/20261227_153212/`。
 
+### 补充：HyperE2VID 24 帧小样本对照（2026-12-28）
+
+从原 E2VID 80 组中均匀取 24 个 CIS 帧，两路各重建 24 张，统一用 OpenCV `findChessboardCornersSB` 检测 `(5,4)`：
+
+| 同帧输入 | master | slave | 合计 |
+|---|---:|---:|---:|
+| HyperE2VID 官方 raw 输出（仅截断 `[0,1]`） | 19/24 | 21/24 | 40/48 |
+| HyperE2VID + 1%–99% 线性拉伸 | 21/24 | 23/24 | 44/48 |
+| HyperE2VID + CLAHE(2.0, 8×8) | 22/24 | 24/24 | 46/48 |
+| 现用 E2VID 对照图 | 24/24 | 24/24 | 48/48 |
+
+HyperE2VID 的棋盘黑白填充和高频边缘更强，很多帧观感更像高对比黑白照片；但官方 raw 输出整体偏暗、背景有较大暗梯度，直接 SB 检出率并不更高。轻量 CLAHE 能救回多数失败帧，master 仍有两帧较差。该结果只说明“这个权重按官方 raw 管线直接替换 E2VID，不会自动提升角点检出”；尚未做完整 80 组重选与 Kalibr 重投影，不能据此判断 HyperE2VID 的标定几何上限。
+
+本地对照预览：[`previews/hypere2vid_vs_e2vid_24frames.jpg`](previews/hypere2vid_vs_e2vid_24frames.jpg)。每列同一 CIS 帧，从上到下依次为 E2VID、HyperE2VID raw、HyperE2VID CLAHE；绿框为 SB 检出，红框为未检出。
+
 ## 注意事项
 
 - E2VID 重建依赖旧接口。Colab NumPy 2.x/Python 3.13 下正式版自动把 `astype(np.int)` 改为 `int`，并用 FP32；`--use_fp16` 在当前 PyTorch 会报类型不一致。
@@ -253,4 +282,6 @@ shasum -a 256 -c checksums.sha256       # macOS；Linux 可用 sha256sum -c
 
 - [uzh-rpg/e2calib](https://github.com/uzh-rpg/e2calib)
 - [uzh-rpg/rpg_e2vid](https://github.com/uzh-rpg/rpg_e2vid)
+- [ercanburak/HyperE2VID](https://github.com/ercanburak/HyperE2VID)
+- [ercanburak/EVREAL](https://github.com/ercanburak/EVREAL)
 - DSEC: *How to Calibrate Your Event Camera*
