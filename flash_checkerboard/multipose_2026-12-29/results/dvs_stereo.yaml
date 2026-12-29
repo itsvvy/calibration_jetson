@@ -1,0 +1,61 @@
+# OpenCV stereoRectify input convention: X_right = R @ X_left + T_m.
+# K/D are the accepted constrained joint estimate; translations are metres.
+schema: opencv-stereo-rectify-v1
+calibration_id: dvs_master_dvs_slave_flash_checkerboard_2026-12-29
+source_model: five-pose constrained four-camera joint calibration
+left_camera: dvs_master
+right_camera: dvs_slave
+image_size_wh:
+- 320
+- 320
+camera_model: pinhole
+distortion_model: radtan_k1_only
+K_left:
+- - 345.63657722640545
+  - 0.0
+  - 157.6232469444178
+- - 0.0
+  - 342.1781706047463
+  - 144.47943764078465
+- - 0.0
+  - 0.0
+  - 1.0
+D_left:
+- -0.05228642781840858
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+K_right:
+- - 343.7872597153859
+  - 0.0
+  - 164.23307210071204
+- - 0.0
+  - 341.16204120754145
+  - 139.09538562623624
+- - 0.0
+  - 0.0
+  - 1.0
+D_right:
+- -0.016686077439749508
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+stereo:
+  convention: 'OpenCV stereoRectify input: X_right = R @ X_left + T_m'
+  R_right_from_left:
+  - - 0.9962752814618209
+    - -0.030028610742291725
+    - 0.08083220945302438
+  - - 0.02887475307051328
+    - 0.9994643044526464
+    - 0.015406257173774352
+  - - -0.08125153649800457
+    - -0.013014863113975178
+    - 0.9966086499498377
+  T_m_right_from_left:
+  - -0.13782740465864304
+  - -0.005162588480106894
+  - 0.004857255762335932
+  baseline_m: 0.13800956027860178

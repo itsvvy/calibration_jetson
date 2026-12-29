@@ -3,6 +3,14 @@
 本目录归档 2026-12-28 测试用闪烁棋盘格小样、播放视频、讨论截图、可复现代码、Notebook 和结果。
 这是一个**单固定姿态的连通性小样**，不是可用的内参/畸变/双目外参标定结果。
 
+> **2026-12-29 更新：五姿态正式联合标定已完成并通过当前任务验收。**
+> 该轮换了 5×4 内角 / **41 mm** 录制，最终从 6 段中保留 5 个有效姿态，完成事件积分、
+> 四路 OpenCV-SB 和 CIS+DVS 四路联合优化：总体重投影 **0.349 px**，DVS 基线
+> **138.0 mm**，CIS 基线约 **136.8 mm**。第 6 段近距不合格录制已从新素材包剔除。
+> 完整素材、源码、Colab Notebook、YAML 结果和四路参考图见
+> [`multipose_2026-12-29/`](multipose_2026-12-29/README.md)。
+> 本页下半部分仍保留 2026-12-28 的单姿态小样，作为路线可行性记录。
+
 > [!IMPORTANT]
 > **不同屏幕必须重新测量实际方块边长。**
 >
@@ -30,6 +38,9 @@
 [`docs/logs/2026-12-28-flash-checkerboard-event-integration-smoke.md`](../docs/logs/2026-12-28-flash-checkerboard-event-integration-smoke.md)，
 可运行 Notebook 见
 [`Flash棋盘格_事件积分OpenCV连通测试.ipynb`](notebooks/Flash棋盘格_事件积分OpenCV连通测试.ipynb)。
+
+五姿态正式标定的记录见
+[`docs/logs/2026-12-29-flash-checkerboard-five-pose-joint-calibration.md`](../docs/logs/2026-12-29-flash-checkerboard-five-pose-joint-calibration.md)。
 
 ## 结果预览
 
