@@ -1,128 +1,155 @@
-# 闪烁棋盘格小样：事件积分 + OpenCV-SB / OpenCV 标定连通测试
+# 闪烁棋盘格四路标定（2026-12-29 正式结果）
 
-本目录归档 2026-12-28 测试用闪烁棋盘格小样、播放视频、讨论截图、可复现代码、Notebook 和结果。
-这是一个**单固定姿态的连通性小样**，不是可用的内参/畸变/双目外参标定结果。
+本目录是主动闪烁棋盘格路线的正式归档。当前正式结果来自
+[`multipose_2026-12-29/`](multipose_2026-12-29/README.md)：不使用 E2VID、不使用
+Kalibr，以 **CIS/DVS 同步采集 → 40 ms 绝对事件积分 → OpenCV-SB → 四路联合优化**
+完成内参、畸变和相机间外参标定。
 
-> **2026-12-29 更新：五姿态正式联合标定已完成并通过当前任务验收。**
-> 该轮换了 5×4 内角 / **41 mm** 录制，最终从 6 段中保留 5 个有效姿态，完成事件积分、
-> 四路 OpenCV-SB 和 CIS+DVS 四路联合优化：总体重投影 **0.349 px**，DVS 基线
-> **138.0 mm**，CIS 基线约 **136.8 mm**。第 6 段近距不合格录制已从新素材包剔除。
-> 完整素材、源码、Colab Notebook、YAML 结果和四路参考图见
-> [`multipose_2026-12-29/`](multipose_2026-12-29/README.md)。
-> 本页下半部分仍保留 2026-12-28 的单姿态小样，作为路线可行性记录。
+> **当前状态：正式完成，按本项目低配模组与任务验收线判定通过。**
+> 6 段原始素材保留 5 个有效姿态，第 6 段近距不合格录制已从最终素材包删除。
+> 本轮完整流程在本地 CPU 执行，无 GPU；仓库同时保留本地源码与 Colab Notebook。
 
-> [!IMPORTANT]
-> **不同屏幕必须重新测量实际方块边长。**
->
-> - 本次录制时，小样所用显示画面按 **5×4 内角、方块边长 30 mm** 记录；这个数值只对当时那块屏幕、窗口大小、缩放和视角成立。
-> - `source/output_video_60.avi` 是显示用的棋盘格视频，不携带绝对物理尺寸。换显示器、投影仪、窗口缩放、全屏比例或播放器时，屏幕像素间距与缩放会改变实际边长。
-> - 新屏幕标定前要用尺或游标卡尺测量实际相邻角点中心距/方块边长，单位换算为米后更新 `target.yaml` 或 OpenCV 物点阵。
-> - 保持视频原始宽高比；若屏幕非等比拉伸，行、列间距可能不同，应分别测量，不能仍假设 `rowSpacing = colSpacing = 0.03 m`。
+## 正式结果与指标
 
-## 关键结论
+- 棋盘格：**5×4 内角 / 41 mm**；41 mm 只适用于 2026-12-29 这次显示与缩放。
+- 有效几何姿态：**5 个**。每段内选 3 个高质量闪烁并求平均，重复闪烁不冒充独立姿态。
+- 四路联合总体重投影 RMS：**0.349 px**。
+- 留一姿态验证：**0.425–1.702 px**，最差仍低于 3 px。
+- DVS 双目基线：**138.0 mm**（独立 DVS stereo 对照 138.4 mm）。
+- CIS 双目基线：约 **136.8 mm**（独立 CIS stereo 对照 136.8 mm）。
+- DVS 模组相对 CIS 左目偏移：约 **22.1 mm**。
 
-- 该录制是 4.9 s、136 帧 CIS；共同窗口含 123 个目标时刻。CIS 品红高亮在普通灰度下会把右目压成白屏：
-  `BGR2GRAY` 只能检出左 28、右 3；改用绿色通道后左右都能检出 28，其中共同窗口 25 帧。
-- 对每个 40 ms 目标区间累计**绝对事件数**，再做 `log1p` 和 1%–99% 分位归一化：
-  `findChessboardCornersSB` 对 DVS master、slave 均检出 **25/25**，每次返回 20 个内角。
-- 同批点亮时刻上，E2VID 与 HyperE2VID 连续重建均 **0/25**；直接事件积分明显更适合本次主动闪烁采集。
-- 官方 Kalibr 的正常流程在 `dvs_master` 内置经典角点检测器处退出（0 帧）。
-  用 SB 角点重绘干净棋盘可以让 Kalibr 数值跑完，但这是循环验证且同姿态优化退化，不能算标定。
-- 直接用真实事件积分图的 SB 角点调用 OpenCV 单目/双目标定也会“数值返回”，但焦距、畸变与
-  1.285 m 基线明显失真。重复 25 次仍只是 **1 个固定几何姿态**。
-- 下一步若继续：每个不同相对姿态拍一段闪烁素材，每段取 3–5 个重复观测；
-  约 10–20 个几何上不同的姿态只能做初步验证，20–30+ 个覆盖中心/四边及大倾角更稳妥。
-  重复闪烁次数不能当作独立姿态数。
+| 相机 | 平均 RMS | 最差单姿态 RMS | 相对参考平移范数 |
+|---|---:|---:|---:|
+| dvs_master | 0.390 px | 0.637 px | 参考相机 |
+| dvs_slave | 0.372 px | 0.660 px | 138.01 mm |
+| cis_left | 0.285 px | 0.394 px | 22.14 mm（相对 dvs_master） |
+| cis_right | 0.260 px | 0.322 px | 138.80 mm（相对 dvs_master） |
 
-完整实验记录见
-[`docs/logs/2026-12-28-flash-checkerboard-event-integration-smoke.md`](../docs/logs/2026-12-28-flash-checkerboard-event-integration-smoke.md)，
-可运行 Notebook 见
+### 最终内参与畸变
+
+DVS 采用 pinhole + 单径向 `k1`；CIS 采用 pinhole-radtan
+`k1,k2,p1,p2`、`k3=0` / 固定。
+
+| 相机 | 图像尺寸 | fx | fy | cx | cy | 畸变参数 |
+|---|---|---:|---:|---:|---:|---|
+| dvs_master | 320×320 | 345.64 | 342.18 | 157.62 | 144.48 | k1=-0.05229 |
+| dvs_slave | 320×320 | 343.79 | 341.16 | 164.23 | 139.10 | k1=-0.01669 |
+| cis_left | 1280×720 | 858.20 | 859.54 | 627.69 | 344.72 | k1=0.10015, k2=-0.19884, p1=-0.00192, p2=0.00360 |
+| cis_right | 1280×720 | 855.90 | 857.11 | 613.46 | 396.44 | k1=0.07347, k2=-0.04357, p1=0.00868, p2=-0.00361 |
+
+### 相对外参
+
+以 `dvs_master` 为参考，约定 `X_dvs_master = R X_camera + t`：
+
+| 相机 | 平移向量 `t` (m) | 备注 |
+|---|---|---|
+| dvs_slave | [0.137858, 0.001084, 0.006380] | DVS 双目基线 138.01 mm |
+| cis_left | [-0.000024, 0.022101, 0.001376] | 距 DVS master 22.14 mm |
+| cis_right | [0.136554, 0.022863, 0.009822] | CIS 双目与 DVS 模组几何自洽 |
+
+完整旋转矩阵、两组 stereoRectify 参数和留一验证在
+[`multipose_2026-12-29/results/`](multipose_2026-12-29/results) 中。
+
+## 四路效果图
+
+![四路 OpenCV-SB 与矫正前后对比](multipose_2026-12-29/results/four_way_sb_and_rectification_overview.jpg)
+
+上图与本次正式参数对应，四列依次为 **CIS left、CIS right、DVS master、DVS slave**：
+
+- 上排：同一同步时刻的原始四路图，叠加 OpenCV-SB 检测的 20 个内角网格和固定辅助线；
+- 下排：使用上面的联合约束模型完成去畸变/双目立体校正后的四路图，再叠加 OpenCV-SB
+  网格和同一组横纵辅助线；
+- 四路原始图与矫正后均检出 20/20 个内角；下排棋盘格没有翻转、局部鼓包或明显过矫正。
+
+## 正式产物
+
+- 新素材包：[`source/cis_dvs_5pose_usable_2026-12-29.zip`](multipose_2026-12-29/source/cis_dvs_5pose_usable_2026-12-29.zip)
+  - 仅含 5 个有效录制目录，第 6 段 `2026-12-29_12-13-32` 已删除；
+  - Git LFS 管理，SHA-256
+    `5e0b718dfb4225c3d42362c6ae207bb6d9d0dd8daf3a58d3000352aa0a1bd268`。
+- 四路总结果：[`four_camera_joint.yaml`](multipose_2026-12-29/results/four_camera_joint.yaml)
+- DVS 双目：[`dvs_stereo.yaml`](multipose_2026-12-29/results/dvs_stereo.yaml)
+- CIS 双目：[`cis_stereo.yaml`](multipose_2026-12-29/results/cis_stereo.yaml)
+- 优化与验证 JSON：
+  [`joint_constrained_attempt.json`](multipose_2026-12-29/results/joint_constrained_attempt.json)、
+  [`multipose_calibration_attempt.json`](multipose_2026-12-29/results/multipose_calibration_attempt.json)
+- 四路角点：[`curated_five_pose_inputs.npz`](multipose_2026-12-29/results/curated_five_pose_inputs.npz)
+- 本地源码：[`multipose_2026-12-29/code/`](multipose_2026-12-29/code)
+- Colab：
+  [`Flash棋盘格_五姿态联合标定_Colab.ipynb`](multipose_2026-12-29/notebooks/Flash棋盘格_五姿态联合标定_Colab.ipynb)
+- 完整实验记录：
+  [`docs/logs/2026-12-29-flash-checkerboard-five-pose-joint-calibration.md`](../docs/logs/2026-12-29-flash-checkerboard-five-pose-joint-calibration.md)
+
+本地复核入口：
+
+```bash
+python -m pip install -r flash_checkerboard/multipose_2026-12-29/code/requirements.txt
+unzip flash_checkerboard/multipose_2026-12-29/source/cis_dvs_5pose_usable_2026-12-29.zip -d /tmp/flash5
+python flash_checkerboard/multipose_2026-12-29/code/run_pipeline.py \
+  --sessions-root /tmp/flash5/cis_dvs \
+  --work-root /tmp/flash5_work \
+  --results-dir /tmp/flash5_results
+```
+
+从干净五姿态压缩包重跑，联合 RMS 精确复现 `0.348605569... px`，三份 YAML、JSON、
+NPZ 与四路总览图均会重新生成。
+
+## 验收与边界
+
+按当前任务验收线（无 3 px 级重投影错误、无几十厘米级基线错误、无明显翻转或过矫正），
+该结果**通过且可用于当前任务**。
+
+保留说明而非不合格项：
+
+- 只有 5 个独立姿态，棋盘格主要覆盖画面中部；
+- 传感器四角未观测，边缘畸变外推不应作为高置信度高阶参数；
+- DVS 高阶 `k2/tangential` 在 5 姿态下不稳定，因此正式 YAML 采用更稳的单径向 `k1`；
+- 若未来提高任务精度要求，再补 5–10 个覆盖四边、四角与更大倾角的姿态即可。
+
+> **换屏幕尺寸警告：** 视频/压缩包不携带绝对物理尺寸。本次正式结果只对应
+> **41 mm**；2026-12-28 历史小样只对应当时的 **30 mm**。换显示器、投影、缩放或
+> 播放器后必须重测方块边长，非等比拉伸时还要分别测量行列间距。
+
+---
+
+## 历史记录：2026-12-28 单姿态连通性小样
+
+以下内容是路线验证阶段，不是正式标定结果。它证明了“事件积分 + OpenCV-SB”前端
+在主动闪烁模式下可行，并解释了为什么后续切换到多姿态四路联合标定。
+
+### 历史阶段结论
+
+- 2026-12-28 素材为 4.9 s、136 帧 CIS，单固定姿态，当时屏幕实测方块边长 30 mm。
+- 每 40 ms 累计绝对事件数并做 `log1p` + 1%–99% 归一化后，DVS master/slave
+  均可 25/25 检出 20 个内角；同批时刻 E2VID/HyperE2VID 连续重建均 0/25。
+- 官方 Kalibr 内置经典检测器在该事件积分图上是 0 帧；按 SB 角点重绘棋盘虽可数值运行，
+  但属于循环验证且只有单姿态，内参/畸变/1.285 m 基线明显失真。
+- 因此该小样只能证明前端与流程可行性，不能用于标定；它直接推动了后来
+  2026-12-29 五姿态正式采集。
+
+历史实验记录：
+[`docs/logs/2026-12-28-flash-checkerboard-event-integration-smoke.md`](../docs/logs/2026-12-28-flash-checkerboard-event-integration-smoke.md)。
+历史 Notebook：
 [`Flash棋盘格_事件积分OpenCV连通测试.ipynb`](notebooks/Flash棋盘格_事件积分OpenCV连通测试.ipynb)。
 
-五姿态正式标定的记录见
-[`docs/logs/2026-12-29-flash-checkerboard-five-pose-joint-calibration.md`](../docs/logs/2026-12-29-flash-checkerboard-five-pose-joint-calibration.md)。
+### 历史小样预览
 
-## 结果预览
+2026-12-28 单姿态的实际事件积分图：
 
-实际事件积分图（不是按角点重绘）：
+![历史单姿态 DVS 绝对事件数积分图](results/sb_preview/featured_integrated_pair.jpg)
 
-![DVS master/slave 绝对事件数积分图](results/sb_preview/featured_integrated_pair.jpg)
+对应的历史 OpenCV-SB 角点结果：
 
-OpenCV-SB 角点结果；绿圈为角点，黄字为 `0–19` 序号，蓝线为 5×4 内角网格：
+![历史单姿态 OpenCV-SB 角点叠加](results/sb_preview/featured_sb_overlay_pair.jpg)
 
-![OpenCV-SB 角点叠加](results/sb_preview/featured_sb_overlay_pair.jpg)
+历史全量检查与重建对照：
 
-25 个点亮时刻全量检查：
-
-- [master 25 帧](results/sb_preview/sb_all25_master.jpg)
-- [slave 25 帧](results/sb_preview/sb_all25_slave.jpg)
-
-E2VID/HyperE2VID 对照：
-
-- [E2VID](results/reconstruction_comparison/master_e2vid_onphase.jpg)
+- [master 25 帧 SB 检查](results/sb_preview/sb_all25_master.jpg)
+- [slave 25 帧 SB 检查](results/sb_preview/sb_all25_slave.jpg)
+- [E2VID on-phase](results/reconstruction_comparison/master_e2vid_onphase.jpg)
 - [HyperE2VID raw](results/reconstruction_comparison/master_hyper_raw_onphase.jpg)
 - [HyperE2VID CLAHE](results/reconstruction_comparison/master_hyper_clahe_onphase.jpg)
 
-## 目录
-
-```text
-flash_checkerboard/
-├── README.md
-├── source/
-│   ├── README_闪烁视频与尺寸.md
-│   ├── output_video_60.avi              # 闪烁棋盘格播放视频
-│   ├── 2026-12-28_19-05-13.zip          # 原始录制包
-│   └── SHA256SUMS
-├── discussion/
-│   └── 2026-12-28_flash_event_integration_opencv_idea.png
-├── code/
-│   ├── analyze_cis.py                   # CIS 解码、普通灰度 vs 绿色通道 SB
-│   ├── prepare_timestamps.py            # clock anchors 映射与预热时刻
-│   ├── integrate_events.py              # 绝对/有符号事件积分
-│   ├── build_event_groups.py            # 四路筛选、mono8 成组图、角点
-│   ├── make_sb_preview.py               # 积分图与 SB 叠加可视化
-│   ├── try_opencv_flash.py              # 单目/双 DVS OpenCV 退化检查
-│   ├── build_bag.py                     # 可选：ROS1 bag
-│   └── render_diagnostic_boards.py      # 仅诊断：按 SB 角点重绘棋盘
-└── results/
-    ├── cis_detection_summary.json
-    ├── timestamp_mapping_summary.json
-    ├── integration_summary.json
-    ├── group_manifest.csv / group_summary.json / corners.npz
-    ├── flash_event_integrated_25_groups.zip
-    ├── opencv_fixed_pose_attempt.json
-    ├── reference_group/
-    ├── sb_preview/
-    ├── reconstruction_comparison/
-    └── source_pattern_checkerboard_frame.jpg
-```
-
-## 代码入口
-
-Notebook 会克隆本仓库并从 `source/2026-12-28_19-05-13.zip` 重跑主流程。脚本也可以独立调用：
-
-```bash
-SESSION=/path/to/extracted/2026-12-28_19-05-13
-OUT=/path/to/flash_smoke_work
-
-python code/analyze_cis.py "$SESSION" --out "$OUT/cis_green"
-python code/prepare_timestamps.py "$SESSION" --out "$OUT/timestamps"
-python code/integrate_events.py "$SESSION" "$OUT/timestamps" --out "$OUT/event_accum"
-python code/build_event_groups.py "$SESSION" "$OUT/event_accum" "$OUT/cis_green" \
-  "$OUT/timestamps" --out "$OUT/groups"
-python code/make_sb_preview.py "$OUT/groups" --out "$OUT/sb_preview" --featured-index 5
-python code/try_opencv_flash.py "$OUT/groups/corners.npz" --out "$OUT/opencv"
-```
-
-依赖：Python 3、NumPy、OpenCV、h5py；`build_bag.py` 另外需要 `rosbags`。默认棋盘参数为
-5×4 内角、0.03 m；新屏幕必须先按 `source/README_闪烁视频与尺寸.md` 重测并修改该常量。
-
-## 讨论截图
-
-[`discussion/2026-12-28_flash_event_integration_opencv_idea.png`](discussion/2026-12-28_flash_event_integration_opencv_idea.png)
-保存了上一轮讨论中的采集/标定设想：
-
-- 闪烁模式下 DVS 可直接做事件积分，不必依赖 E2VID；
-- 先做 DVS 内参与 DVS–DVS 外参，之后再与 CIS 做四路 OpenCV 联合标定是可行路线；
-- 每段素材的多次闪烁只提供重复观测，有效姿态数按不同素材/相对角度计；
-- 该想法当时仍是待多姿态数据验证的方案，本仓库的小样只验证了单姿态角点前端。
+历史目录中的 `source/2026-12-28_19-05-13.zip`、`output_video_60.avi`、旧代码与
+诊断结果继续保留，只用于追溯，不是当前正式输入。

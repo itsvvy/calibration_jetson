@@ -4,6 +4,57 @@
 
 > **先看阶段总览**：[`docs/CURRENT_STAGE.md`](docs/CURRENT_STAGE.md)。Drive 中所有标定资料统一收在 `MyDrive/DVS_CIS_Calibration/`。
 
+## 当前正式标定成果：闪烁棋盘格四路联合标定
+
+**2026-12-29 已完成并通过当前任务验收。** 路线为：CIS/DVS 同步录制 → 40 ms
+绝对事件积分 → OpenCV-SB 角点 → 四路内参、畸变与外参联合优化；不使用 E2VID 或
+Kalibr。6 段素材保留 5 个有效固定姿态，第 6 段近距不合格录制已从正式 zip 删除。
+每段选 3 个高质量闪烁并求平均，有效几何姿态数仍按 5 计。
+
+### 核心指标
+
+| 项目 | 正式结果 |
+|---|---:|
+| 棋盘格 / 物理尺寸 | 5×4 内角 / 41 mm（仅对应本次显示与缩放） |
+| 四路联合总体 RMS | **0.349 px** |
+| DVS master 平均 / 最差 | 0.390 / 0.637 px |
+| DVS slave 平均 / 最差 | 0.372 / 0.660 px |
+| CIS left 平均 / 最差 | 0.285 / 0.394 px |
+| CIS right 平均 / 最差 | 0.260 / 0.322 px |
+| 留一姿态验证 | 0.425–1.702 px |
+| DVS 双目基线 | **138.0 mm**（独立对照 138.4 mm） |
+| CIS 双目基线 | 约 **136.8 mm**（独立对照 136.8 mm） |
+| DVS 模组相对 CIS 左目偏移 | 约 **22.1 mm** |
+
+### 最终参数摘要
+
+DVS 为 pinhole + 单径向 `k1`；CIS 为 pinhole-radtan `k1,k2,p1,p2`、`k3=0`。
+
+| 相机 | fx | fy | cx | cy | 畸变 |
+|---|---:|---:|---:|---:|---|
+| dvs_master | 345.64 | 342.18 | 157.62 | 144.48 | k1=-0.05229 |
+| dvs_slave | 343.79 | 341.16 | 164.23 | 139.10 | k1=-0.01669 |
+| cis_left | 858.20 | 859.54 | 627.69 | 344.72 | k1=0.10015, k2=-0.19884, p1=-0.00192, p2=0.00360 |
+| cis_right | 855.90 | 857.11 | 613.46 | 396.44 | k1=0.07347, k2=-0.04357, p1=0.00868, p2=-0.00361 |
+
+完整外参旋转矩阵、两组 `stereoRectify` 参数和留一验证见
+[`four_camera_joint.yaml`](flash_checkerboard/multipose_2026-12-29/results/four_camera_joint.yaml)、
+[`dvs_stereo.yaml`](flash_checkerboard/multipose_2026-12-29/results/dvs_stereo.yaml)、
+[`cis_stereo.yaml`](flash_checkerboard/multipose_2026-12-29/results/cis_stereo.yaml)。
+
+### 四路标定效果
+
+![正式五姿态四路 OpenCV-SB 与矫正前后对比](flash_checkerboard/multipose_2026-12-29/results/four_way_sb_and_rectification_overview.jpg)
+
+上图为与上述参数对应的四路总览，四列依次是 **CIS left、CIS right、DVS master、
+DVS slave**。上排为原始同步图的 OpenCV-SB 网格与辅助线；下排为联合参数矫正后的
+OpenCV-SB 网格与同一组辅助线。四路原始与矫正后均检出 20/20 个内角，未见翻转、
+局部鼓包或明显过矫正。
+
+正式归档入口：[`flash_checkerboard/multipose_2026-12-29/`](flash_checkerboard/multipose_2026-12-29/README.md)；
+本地源码与 Colab Notebook 均在同目录，新素材包为 Git LFS
+`cis_dvs_5pose_usable_2026-12-29.zip`（SHA-256 `5e0b718d...0a1bd268`）。
+
 ## 硬件
 - NVIDIA Jetson Nano (B01, 4GB)
 - CSI 单镜头相机 (IMX219)
@@ -81,39 +132,32 @@ calibration_jetson/
 
 又把 E2VID u1 自己的质量前 40 组送入同一标定：DVS 合量约 4.18/4.40 px，基本没有改善且畸变/基线更不稳。说明仅按单图棋盘工整度筛选不够，视角多样性比“把 80 组硬凑满”更关键；当前仍以 HyperE2VID 的 3.3–4.2 px 为较好结果，但未达到生产需求。见 [`docs/logs/2026-12-28-e2vid-quality40-kalibr.md`](docs/logs/2026-12-28-e2vid-quality40-kalibr.md)。
 
+被动 E2VID 路线历史预览：
+
+![E2VID master contact sheet](dvs_e2vid/previews/master_e2vid_contact.jpg)
+
+![E2VID checkerboard detection](dvs_e2vid/previews/e2vid_detection_demo.jpg)
+
 ### 独立路线：闪烁棋盘格（事件积分 / OpenCV）
 
 这条路线与 `dvs_e2vid/` 的“被动移动棋盘 + E2VID + Kalibr”完全分开，统一放在顶层
 [`flash_checkerboard/`](flash_checkerboard/README.md)。
 
-另录了一段 4.9 s 的固定姿态闪烁棋盘格小样，用于验证“绕过 E2VID”的路线。原始事件每 40 ms 区间按像素累计绝对事件数后，OpenCV `findChessboardCornersSB` 对两路 DVS 均为 **25/25** 检出 20 个内角；同一批时刻上 E2VID/HyperE2VID 连续重建均为 0/25。官方 Kalibr 内置经典检测器未能识别该事件积分图；强制用 SB 角点重绘棋盘可以让 Kalibr 数值跑完，但同姿态退化且属于循环验证。OpenCV 单/双 DVS 也因只有一个姿态而得到不合理的内参、畸变和基线。
+**正式结果已完成。** 2026-12-29 五姿态素材使用 5×4 内角 / 41 mm，最终总体重投影
+0.349 px、DVS 基线 138.0 mm、CIS 基线约 136.8 mm；详细参数表、四路总览图和验收
+说明已放在本页顶部“当前正式标定成果”。正式源码、Colab Notebook、YAML/JSON/NPZ、
+四路效果图及剔除第 6 段后的新素材 zip 统一位于
+[`flash_checkerboard/multipose_2026-12-29/`](flash_checkerboard/multipose_2026-12-29/README.md)。
 
-该小样证明了闪烁模式下“**事件积分 + SB 角点**”前端可行，但**不是完整标定**；当时计划下一轮采集多个不同姿态，每段重复闪烁 3–5 次只算重复观测，不能充当独立姿态。归档包含原始录制包、闪烁棋盘格播放视频 `output_video_60.avi`、讨论截图、代码、Notebook 和全部 SB 可视化。
+#### 历史验证：2026-12-28 单姿态小样
+
+正式采集前曾归档一段 4.9 s 的单固定姿态小样（当时实测 30 mm），用于验证“绕过
+E2VID”的路线。原始事件每 40 ms 累计绝对事件数后，OpenCV-SB 对两路 DVS 均为
+**25/25**，而 E2VID/HyperE2VID 均 0/25；Kalibr 经典检测器和单姿态 OpenCV 标定
+均不能给出可信参数。该小样只证明前端可行，不是正式标定。
 记录见 [`docs/logs/2026-12-28-flash-checkerboard-event-integration-smoke.md`](docs/logs/2026-12-28-flash-checkerboard-event-integration-smoke.md)。
 
-#### 五姿态正式联合标定（2026-12-29）
-
-本轮在本地 CPU 完成，棋盘格为 5×4 内角、41 mm；每段 3 个高质量闪烁只作重复观测，
-求平均后得到 5 个独立几何姿态。OpenCV-SB 同时处理 CIS 绿色通道与 DVS 事件积分图，
-随后用 SciPy/OpenCV 对四路内参、畸变和相机间外参做联合重投影优化。
-
-- 最终 zip：`flash_checkerboard/multipose_2026-12-29/source/cis_dvs_5pose_usable_2026-12-29.zip`
-  （Git LFS，SHA-256 `5e0b718d...0a1bd268`），仅含 5 个合格录制目录。
-- 最终结果：`results/four_camera_joint.yaml`、`dvs_stereo.yaml`、`cis_stereo.yaml`，
-  以及完整 JSON/NPZ。
-- 四路参考图：`results/four_way_sb_and_rectification_overview.jpg`，4 列 × 2 排，
-  包含 CIS/DVS 四路原始与矫正后的 OpenCV-SB、辅助线。
-- 记录见 [`docs/logs/2026-12-29-flash-checkerboard-five-pose-joint-calibration.md`](docs/logs/2026-12-29-flash-checkerboard-five-pose-joint-calibration.md)。
-
-按当前低配模组与任务需求（无 3 px 级错误、无几十厘米级基线错误、无翻转/明显鼓包），
-该结果判定为**通过、可用于当前任务**；仅 5 姿态、传感器四角覆盖不足作为后续提升
-精度时的余量提示，不构成本次验收不合格。
-
 > **屏幕尺寸警告：** `output_video_60.avi` 只是显示图案，没有绝对物理尺寸。30 mm 只适用于这次实测的屏幕与窗口缩放；换显示器、投影、全屏比例或播放器后，必须重新实测方块边长，非等比拉伸时还要分别量行列间距。详见 [`flash_checkerboard/source/README_闪烁视频与尺寸.md`](flash_checkerboard/source/README_闪烁视频与尺寸.md)。
-
-![E2VID master contact sheet](dvs_e2vid/previews/master_e2vid_contact.jpg)
-
-![E2VID checkerboard detection](dvs_e2vid/previews/e2vid_detection_demo.jpg)
 
 ## 复现
 - 早期 CIS / USB stereo：见各 `calibration/` 代码与 `docs/logs/`。
